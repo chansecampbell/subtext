@@ -51,9 +51,9 @@ header{flex-wrap:wrap}#meta{flex-basis:100%;display:flex;justify-content:space-b
 #psz{font:14px system-ui,sans-serif;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px}#page{outline:none}#sv{display:flex;position:relative}#sv .pri{border-radius:6px 0 0 6px}#bMore{border-radius:0 6px 6px 0;margin-left:1px;padding:7px 9px}
 #menu{position:absolute;right:0;top:calc(100% + 4px);z-index:15;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px;min-width:150px}#menu button{width:100%;text-align:left;border:0}
 #fmt{display:flex;gap:4px;margin-top:4px}#fmt button{flex:1;min-height:36px}
-#dlg,#set{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-#dlg .box,#set .box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:340px;width:100%}
-#dlg p,#set p{margin:0 0 14px;font-weight:600}#dlg .row,#set .row{display:flex;flex-direction:column;gap:8px}
+#dlg,#set,#ask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#dlg .box,#set .box,#ask .box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:340px;width:100%}
+#dlg p,#set p,#ask p{margin:0 0 14px;font-weight:600}#dlg .row,#set .row,#ask .row{display:flex;flex-direction:column;gap:8px}
 body{height:var(--vh,100%)}main{scroll-padding-bottom:80px}
 #bar{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:12;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));pointer-events:none}
 #bar>*{pointer-events:auto}
@@ -76,6 +76,9 @@ body{height:var(--vh,100%)}main{scroll-padding-bottom:80px}
 #bTab .sub{display:block;font-size:11px;font-weight:400;opacity:.9}
 #types{left:0;right:auto;top:auto;bottom:calc(100% + 8px)}
 #sugg{position:static;flex-direction:row;border-radius:999px;max-width:100%;overflow-x:auto}
+#ai{width:100%;font:inherit;padding:8px 10px;margin:0 0 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#ver{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--line);font-size:13px}
+#ver span{flex:1;min-width:0}#ver button{min-height:30px;padding:3px 10px;font-size:13px}
 .hide{display:none!important}
 </style>
 </head>
@@ -85,9 +88,10 @@ body{height:var(--vh,100%)}main{scroll-padding-bottom:80px}
   <div id="title">FDX Editor</div>
   <button id="bSet" aria-label="Settings">&#9881;</button>
   <button id="bOpen" class="hide">Open</button>
-  <div id="sv" class="hide"><button id="bSave" class="pri">Save</button><button id="bMore" class="pri" aria-label="More save options">&#9662;</button><div id="menu" class="hide"><button id="mPdf">Save as PDF</button></div></div>
+  <div id="sv" class="hide"><button id="bSave" class="pri">Save</button><button id="bMore" class="pri" aria-label="More save options">&#9662;</button><div id="menu" class="hide"><button id="mNew">Start new draft</button><button id="mPdf">Save as PDF</button></div></div>
   <div id="meta"><span id="pgs"></span><span id="status"></span></div>
 </header>
+<div id="ver" class="hide"><span id="vt"></span><button id="vo" class="hide">Open today's version</button><button id="vx" aria-label="Dismiss">&#10005;</button></div>
 <main>
   <div id="empty">
     <h1>Edit Final Draft files</h1>
@@ -111,6 +115,7 @@ body{height:var(--vh,100%)}main{scroll-padding-bottom:80px}
   </div>
 </div>
 <div id="set" class="hide"><div class="box"><p>Settings</p><label style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">Page size <select id="psz"><option value="58">A4</option><option value="55">Letter</option></select></label><div class="row"><button id="sDone" class="pri">Done</button></div></div></div>
+<div id="ask" class="hide"><div class="box"><p id="aq"></p><input id="ai" class="hide" inputmode="numeric"><div class="row" id="ab"></div></div></div>
 <div id="dlg" class="hide"><div class="box"><p>You have unsaved changes.</p><div class="row"><button id="dSave" class="pri">Save</button><button id="dDisc">Discard changes</button><button id="dKeep">Keep editing</button></div></div></div>
 <input type="file" id="file" accept=".fdx,text/xml,application/xml,application/octet-stream" class="hide">
 
@@ -146,7 +151,7 @@ function loadText(text, fname) {
   const d = new DOMParser().parseFromString(text, 'application/xml');
   const c = d.querySelector('FinalDraft > Content');
   if (d.querySelector('parsererror') || !c) { status('That file is not a valid .fdx'); return false; }
-  doc = d; content = c; name = fname; dirty = false; backedUp = false;
+  doc = d; content = c; name = fname; dirty = false; backedUp = false; $('ver').classList.add('hide');
   items = Array.from(c.children).map(n => {
     if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName === 'DualDialogue' ? 'Dual dialogue (kept as is, not editable yet)' : n.tagName + ' (kept as is)' };
     const rs = []; Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
@@ -418,7 +423,7 @@ $('fmt').addEventListener('click', e => { const b = e.target.closest('button'); 
 const hideDlg = () => $('dlg').classList.add('hide');
 function closeFile() {
   doc = null; items = []; drive = null; dirty = false; clearTimeout(timer); els = [];
-  page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide');
+  page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide'); $('ver').classList.add('hide');
   ['sv', 'bOpen', 'bClose'].forEach(k => $(k).classList.add('hide'));
   $('title').textContent = 'FDX Editor'; $('sugg').textContent = ''; $('pgs').textContent = ''; status(''); pgInfo();
 }
@@ -470,7 +475,48 @@ function build() {
 }
 function touch() {
   dirty = true; status('Unsaved changes'); clearTimeout(timer);
-  if (drive) timer = setTimeout(() => { if (token && Date.now() < tokenExp) save(true); else status('Tap Save to reconnect to Drive'); }, 3000);
+  if (drive && !drive.hold) timer = setTimeout(() => { if (token && Date.now() < tokenExp) save(true); else status('Tap Save to reconnect to Drive'); }, 3000);
+}
+/* ---- naming: PROJECT - DRAFT 8 - 2026-12-16 (one working file per day; earlier days are never overwritten) ---- */
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function parseName(n) {
+  const stem = n.replace(/\.fdx$/i, ''), m = stem.match(/^(.*?)\s*-\s*(\d{4}-\d{2}-\d{2})(?:\s*\((\d+)\))?$/);
+  return m ? { stem: m[1], date: m[2] } : { stem, date: '' };
+}
+const fileName = (stem, date, k) => stem + ' - ' + date + (k > 1 ? ' (' + k + ')' : '') + '.fdx';
+const mimeFor = (mt, nm) => /xml/i.test(mt || '') && /\.fdx$/i.test(nm) ? 'application/octet-stream' : (mt || 'application/octet-stream');
+const qs = v => v.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+async function findByName(h, nm, parent) {
+  const q = "name='" + qs(nm) + "' and trashed=false" + (parent ? " and '" + parent + "' in parents" : '');
+  const r = await (await fetch(`${API}/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)`, { headers: h })).json();
+  return r.files || [];
+}
+async function copyTo(h, srcId, nm) {
+  const c = await fetch(`${API}/files/${srcId}/copy?fields=id,name,parents,mimeType`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm }) });
+  if (!c.ok) throw new Error('copy ' + c.status); return c.json();
+}
+async function putContent(h, id, xml, mime) {
+  const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=modifiedTime`, { method: 'PATCH', headers: { ...h, 'Content-Type': mime }, body: xml });
+  if (!r.ok) throw new Error('save ' + r.status); return (await r.json()).modifiedTime;
+}
+function setDrive(o) {
+  const p = parseName(o.name); drive = { id: o.id, name: o.name, stem: p.stem, date: p.date, parent: o.parent || '', modified: o.modified || '', mime: mimeFor(o.mime, o.name), todayId: o.todayId || '', hold: false };
+  name = o.name; $('title').textContent = o.name; verBanner();
+}
+function verBanner() {
+  const b = $('ver'); if (!drive || drive.date === today()) { b.classList.add('hide'); return; }
+  $('vt').textContent = drive.todayId ? "This is an older version. Today's version already exists." : (drive.date ? 'This is an older version.' : 'This is the original file.') + ' Edits will save to a new copy for today.';
+  $('vo').classList.toggle('hide', !drive.todayId); b.classList.remove('hide');
+}
+$('vx').onclick = () => $('ver').classList.add('hide');
+$('vo').onclick = () => { const id = drive && drive.todayId; if (id) guard(() => openDrive(id)); };
+function ask(msg, btns, def) {
+  return new Promise(res => {
+    $('aq').textContent = msg; const inp = $('ai'); inp.classList.toggle('hide', def == null); if (def != null) inp.value = def;
+    const row = $('ab'); row.textContent = '';
+    btns.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; if (i === 0) b.className = 'pri'; b.onclick = () => { $('ask').classList.add('hide'); res({ i, v: inp.value }); }; row.appendChild(b); });
+    $('ask').classList.remove('hide'); if (def != null) inp.focus();
+  });
 }
 async function save(auto) {
   if (!doc) return;
@@ -479,14 +525,41 @@ async function save(auto) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
     a.download = name; a.click(); dirty = false; status('Downloaded ' + name); return;
   }
+  if (!auto) drive.hold = false;
   try {
-    status('Saving…'); const h = { Authorization: 'Bearer ' + await getToken() };
+    status('Saving…'); const h = { Authorization: 'Bearer ' + await getToken() }; let note = '';
+    if (drive.date !== today()) {
+      /* older or original file: never overwrite it, work in a file for today */
+      const nm = fileName(drive.stem, today(), 1), ex = await findByName(h, nm, drive.parent);
+      let to = nm, over = null;
+      if (ex.length) {
+        if (auto) { drive.hold = true; status("Today's version already exists. Tap Save to choose"); return; }
+        const a = await ask("Today's version of this draft already exists.", ["Overwrite today's version", 'Save as a second copy for today', 'Cancel']);
+        if (a.i === 2) { drive.hold = true; status('Save cancelled'); return; }
+        if (a.i === 0) over = ex[0]; else { let k = 2; while ((await findByName(h, fileName(drive.stem, today(), k), drive.parent)).length) k++; to = fileName(drive.stem, today(), k); }
+      }
+      if (over) { const mt = await putContent(h, over.id, xml, drive.mime); setDrive({ id: over.id, name: nm, parent: drive.parent, modified: mt, mime: drive.mime }); }
+      else { const c = await copyTo(h, drive.id, to), mt = await putContent(h, c.id, xml, mimeFor(c.mimeType, to)); setDrive({ id: c.id, name: to, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); }
+      dirty = false; status('Saved as ' + name); return;
+    }
     const m = await (await fetch(`${API}/files/${drive.id}?fields=modifiedTime`, { headers: h })).json();
-    if (m.modifiedTime !== drive.modified && !confirm('This file changed in Drive since you opened it (maybe on another device). Overwrite it with this version?')) { status('Save cancelled'); return; }
-    const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${drive.id}?uploadType=media&fields=modifiedTime`, { method: 'PATCH', headers: { ...h, 'Content-Type': 'application/xml' }, body: xml });
-    if (!r.ok) throw new Error(r.status); drive.modified = (await r.json()).modifiedTime; dirty = false;
+    if (m.modifiedTime !== drive.modified && !confirm('Today\'s file changed in Drive since you opened it (maybe on another device). Overwrite it with this version?')) { drive.hold = true; status('Save cancelled'); return; }
+    drive.modified = await putContent(h, drive.id, xml, drive.mime); dirty = false;
     status('Saved to Drive ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   } catch (err) { status('Save failed. Tap Save to retry'); }
+}
+async function newDraft() {
+  $('menu').classList.add('hide');
+  if (!doc) return; if (!drive) { status('Open a file from Google Drive to start a new draft'); return; }
+  const m = drive.stem.match(/DRAFT\s*(\d+)/i), a = await ask('Start a new draft. This makes a new file and leaves the current one untouched.', ['Start new draft', 'Cancel'], String(m ? +m[1] + 1 : 2));
+  if (a.i !== 0) return; const n = parseInt(a.v, 10); if (!(n > 0)) { status('Enter a draft number'); return; }
+  try {
+    status('Starting draft ' + n + '…'); const h = { Authorization: 'Bearer ' + await getToken() };
+    const stem = m ? drive.stem.replace(/(DRAFT\s*)\d+/i, '$1' + n) : drive.stem + ' - DRAFT ' + n, nm = fileName(stem, today(), 1);
+    if ((await findByName(h, nm, drive.parent)).length) { status(nm + ' already exists'); return; }
+    const c = await copyTo(h, drive.id, nm), mt = await putContent(h, c.id, build(), mimeFor(c.mimeType, nm));
+    setDrive({ id: c.id, name: nm, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); dirty = false; status('Started ' + nm);
+  } catch (err) { status('Could not start the new draft'); }
 }
 function status(s) { $('status').textContent = s; }
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
@@ -536,7 +609,8 @@ async function exportPdf() {
     pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); status('PDF saved');
   } catch (err) { status('Could not make the PDF'); }
 }
-$('bMore').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('hide'); };
+$('bMore').onclick = e => { e.stopPropagation(); $('mNew').classList.toggle('hide', !drive); $('menu').classList.toggle('hide'); };
+$('mNew').onclick = newDraft;
 $('mPdf').onclick = exportPdf;
 document.addEventListener('click', e => { if (!e.target.closest('#sv')) $('menu').classList.add('hide'); });
 
@@ -563,21 +637,21 @@ async function pickFromDrive() {
     const t = await getToken();
     if (!window.gapi) await loadScript('https://apis.google.com/js/api.js');
     await new Promise(r => gapi.load('picker', r));
-    const view = new google.picker.DocsView().setIncludeFolders(true).setMode(google.picker.DocsViewMode.LIST);
-    new google.picker.PickerBuilder().addView(view).setOAuthToken(t).setDeveloperKey(CONFIG.API_KEY).setAppId(CONFIG.APP_ID)
+    const mk = () => new google.picker.DocsView().setIncludeFolders(true).setSelectFolderEnabled(false).setMode(google.picker.DocsViewMode.LIST);
+    new google.picker.PickerBuilder().addView(mk().setParent('root').setLabel('My Drive folders')).addView(mk().setLabel('All files')).setOAuthToken(t).setDeveloperKey(CONFIG.API_KEY).setAppId(CONFIG.APP_ID)
       .setCallback(d => { if (d.action === 'picked') openDrive(d.docs[0].id); }).build().setVisible(true);
   } catch (err) { status('Could not connect to Google Drive'); }
 }
 async function openDrive(id) {
   try {
     status('Opening…'); const h = { Authorization: 'Bearer ' + await getToken() };
-    const m = await (await fetch(`${API}/files/${id}?fields=id,name,modifiedTime`, { headers: h })).json();
+    const m = await (await fetch(`${API}/files/${id}?fields=id,name,modifiedTime,mimeType,parents`, { headers: h })).json();
     const text = await (await fetch(`${API}/files/${id}?alt=media`, { headers: h })).text();
     if (!loadText(text, m.name)) return;
-    drive = { id, modified: m.modifiedTime };
-    const stamp = new Date().toISOString().slice(0, 10);
-    const r = await fetch(`${API}/files/${id}/copy`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: m.name.replace(/\.fdx$/i, '') + ' (backup ' + stamp + ').fdx' }) });
-    status(r.ok ? 'Opened. Backup copy made in Drive' : 'Opened (backup copy failed)');
+    const par = (m.parents || [])[0] || '', pn = parseName(m.name); let todayId = '';
+    if (pn.date !== today()) { try { const ex = await findByName(h, fileName(pn.stem, today(), 1), par); todayId = ex[0] ? ex[0].id : ''; } catch (e) {} }
+    setDrive({ id, name: m.name, parent: par, modified: m.modifiedTime, mime: m.mimeType, todayId });
+    status('Opened');
   } catch (err) { status('Could not open that file'); }
 }
 if (CONFIG.CLIENT_ID && CONFIG.API_KEY) {
