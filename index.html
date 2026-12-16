@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FDX Editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="claude:search" content="A screenplay editor that opens and saves Final Draft .fdx files in the browser. It has screenplay element buttons, Final Draft style shortcuts, character autocomplete and optional Google Drive save. Built for phones, similar to Fade In or Final Draft.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e4e8ec;--paper:#fcfcfa;--ink:#15202b;--mute:#66727e;--accent:#1f6f78;--bar:#d3dae0;--line:#bcc6cf;--onacc:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#0e1317;--paper:#172027;--ink:#dce4ea;--mute:#8896a2;--accent:#5fb4bd;--bar:#1f2a32;--line:#33414b;--onacc:#0e1317}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1317;--paper:#172027;--ink:#dce4ea;--mute:#8896a2;--accent:#5fb4bd;--bar:#1f2a32;--line:#33414b;--onacc:#0e1317}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bar);border-bottom:1px solid var(--line)}
+#title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#status{font-size:12px;color:var(--mute);white-space:nowrap}
+button{font:inherit;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:7px 11px;min-height:36px}
+button.pri{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{flex:1;overflow-y:auto;padding:12px 8px 24px}
+#page{max-width:680px;margin:0 auto;background:var(--paper);border:1px solid var(--line);padding:22px 16px 40vh;font-family:'Courier Prime','Courier New',monospace;font-size:15px;line-height:1.35;min-height:100%}
+.p{outline:none;white-space:pre-wrap;word-break:break-word;margin:0;padding-bottom:.9em;min-height:1.35em;caret-color:var(--accent)}
+.p:empty::before{content:"\200b"}
+.t-SceneHeading{text-transform:uppercase;font-weight:700;padding-top:.9em}
+.t-Character{text-transform:uppercase;margin-left:var(--cl);padding-bottom:0}
+.t-Parenthetical{margin-left:var(--pl);margin-right:var(--pr);padding-bottom:0}
+.t-Dialogue{margin-left:var(--dl);margin-right:var(--dr)}
+.t-Character.gap,.t-Parenthetical.gap{padding-bottom:.9em}
+.t-Transition{text-transform:uppercase;text-align:right;margin-right:6.7%;padding-top:.3em}
+[data-s*=Strikeout]{text-decoration:line-through}
+.ro{margin:0 0 .9em;padding:8px;border:1px dashed var(--line);color:var(--mute);font:italic 13px system-ui,sans-serif}
+#empty{max-width:420px;margin:12vh auto;padding:0 18px;text-align:center}
+#empty h1{font-size:22px;margin:0 0 6px}
+#empty p{color:var(--mute);margin:0 0 16px}
+#empty .row{display:flex;flex-direction:column;gap:8px}
+#sugg{display:flex;gap:6px;padding:6px 8px;background:var(--bar);overflow-x:auto}
+#sugg:empty{display:none}
+footer{background:var(--bar);border-top:1px solid var(--line);padding:6px 6px 6px}
+#types{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#types button{padding:6px 2px;font-size:12px;min-height:40px}
+#types button.on{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+:root{--cl:36.7%;--dl:16.7%;--dr:25%;--pl:26.7%;--pr:33.3%}
+@media(max-width:520px){:root{--cl:30%;--dl:10%;--dr:12%;--pl:20%;--pr:24%}#page{font-size:14px;padding:18px 12px 40vh}}
+main{background:var(--paper)}#page{border:0}
+header{flex-wrap:wrap}#meta{flex-basis:100%;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}
+.pg{text-align:right;color:var(--mute);font:12px system-ui,sans-serif;border-top:1px dashed var(--line);margin:2px 0 10px;padding-top:3px;user-select:none}
+#psz{font:14px system-ui,sans-serif;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px}#page{outline:none}#sv{display:flex;position:relative}#sv .pri{border-radius:6px 0 0 6px}#bMore{border-radius:0 6px 6px 0;margin-left:1px;padding:7px 9px}
+#menu{position:absolute;right:0;top:calc(100% + 4px);z-index:15;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px;min-width:150px}#menu button{width:100%;text-align:left;border:0}
+#fmt{display:flex;gap:4px;margin-top:4px}#fmt button{flex:1;min-height:36px}
+#dlg,#set{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#dlg .box,#set .box{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;max-width:340px;width:100%}
+#dlg p,#set p{margin:0 0 14px;font-weight:600}#dlg .row,#set .row{display:flex;flex-direction:column;gap:8px}
+body{height:var(--vh,100%)}main{scroll-padding-bottom:80px}
+#bar{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:12;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#bar>*{pointer-events:auto}
+#sugg{max-width:100%;border-radius:999px;padding:4px 6px;border:1px solid var(--line)}
+#pill{position:relative;display:flex;align-items:center;gap:4px;background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#pill button{min-height:36px;border-radius:999px;padding:6px 12px}
+#fmt{display:flex;gap:2px;margin:0;border-left:1px solid var(--line);padding-left:4px}#fmt button{flex:none;min-width:34px;padding:6px 8px;border:0;background:transparent}
+#types{position:absolute;left:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px;min-width:160px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#types button{width:100%;text-align:left;border:0;font-size:14px;min-height:40px;padding:8px 12px;border-radius:8px;background:transparent}
+#types button.on{background:var(--accent);color:var(--onacc)}
+.pg::after{content:attr(data-n)}.ro::before{content:attr(data-l)}
+#bar{top:auto;left:0;right:0;bottom:var(--kb,0px);align-items:center;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px))}
+#pill{flex-direction:row;width:100%;max-width:560px;border-radius:999px;padding:5px 6px;gap:6px}
+#pill button{min-width:0;font-size:14px;padding:6px 12px}
+#tp{min-width:92px}
+#fmt{flex:1;justify-content:center;flex-direction:row;border-left:0;padding-left:0;border-top:0;padding-top:0;width:auto;gap:2px}
+#fmt button{flex:none;min-width:40px;width:auto;padding:6px 8px}
+#fmt button.on{background:var(--accent);color:var(--onacc)}
+#bTab{background:var(--accent);color:var(--onacc);border-color:var(--accent);min-width:104px;min-height:46px;font-size:16px;font-weight:700;line-height:1.1}
+#bTab .sub{display:block;font-size:11px;font-weight:400;opacity:.9}
+#types{left:0;right:auto;top:auto;bottom:calc(100% + 8px)}
+#sugg{position:static;flex-direction:row;border-radius:999px;max-width:100%;overflow-x:auto}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button id="bClose" class="hide" aria-label="Close file">&#10005;</button>
+  <div id="title">FDX Editor</div>
+  <button id="bSet" aria-label="Settings">&#9881;</button>
+  <button id="bOpen" class="hide">Open</button>
+  <div id="sv" class="hide"><button id="bSave" class="pri">Save</button><button id="bMore" class="pri" aria-label="More save options">&#9662;</button><div id="menu" class="hide"><button id="mPdf">Save as PDF</button></div></div>
+  <div id="meta"><span id="pgs"></span><span id="status"></span></div>
+</header>
+<main>
+  <div id="empty">
+    <h1>Edit Final Draft files</h1>
+    <p>Open an .fdx file and edit it in place. The file stays FDX.</p>
+    <div class="row">
+      <button id="eDrive" class="pri hide">Open from Google Drive</button>
+      <button id="eLocal" class="pri">Open file from this device</button>
+      <button id="eSample">Try a sample script</button>
+    </div>
+    <p id="note" style="margin-top:14px;font-size:13px"></p>
+  </div>
+  <div id="page" class="hide" contenteditable="true" spellcheck="true"></div>
+</main>
+<div id="bar" class="hide">
+  <div id="sugg"></div>
+  <div id="pill">
+    <div id="types" class="hide"></div>
+    <button id="tp">Action &#9662;</button>
+    <span id="fmt"><button data-f="bold"><b>B</b></button><button data-f="italic"><i>I</i></button><button data-f="underline"><u>U</u></button></span>
+    <button id="bTab" aria-label="Next element (Tab)">Tab</button>
+  </div>
+</div>
+<div id="set" class="hide"><div class="box"><p>Settings</p><label style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">Page size <select id="psz"><option value="58">A4</option><option value="55">Letter</option></select></label><div class="row"><button id="sDone" class="pri">Done</button></div></div></div>
+<div id="dlg" class="hide"><div class="box"><p>You have unsaved changes.</p><div class="row"><button id="dSave" class="pri">Save</button><button id="dDisc">Discard changes</button><button id="dKeep">Keep editing</button></div></div></div>
+<input type="file" id="file" accept=".fdx,text/xml,application/xml,application/octet-stream" class="hide">
+
+<script>
+/* ---- Google Drive setup: fill these in to enable Drive sync (see README) ---- */
+const CONFIG = { CLIENT_ID: '1090490935935-goui8pneefkbf8b228gk9omtt0ipetej.apps.googleusercontent.com', API_KEY: 'AIzaSyDGRxUiKnl9qFU7wh1vmldROS4VmudmHv4', APP_ID: '1090490935935' };
+
+const TYPES = ['Scene Heading','Action','Character','Parenthetical','Dialogue','Transition'];
+const LABEL = {'Scene Heading':'Scene','Action':'Action','Character':'Char','Parenthetical':'Paren','Dialogue':'Dialog','Transition':'Trans'};
+const NEXT = {'Scene Heading':'Action','Action':'Action','Character':'Dialogue','Parenthetical':'Dialogue','Dialogue':'Action','Transition':'Scene Heading'};
+const TAB = {'Scene Heading':'Action','Action':'Character','Character':'Parenthetical','Parenthetical':'Dialogue','Dialogue':'Parenthetical','Transition':'Scene Heading'};
+let LINES = 58; try { LINES = +localStorage.getItem('lines') || 58; } catch (e) {}
+const CAPS = new Set(['Scene Heading','Character','Transition']);
+const API = 'https://www.googleapis.com/drive/v3';
+const $ = id => document.getElementById(id);
+const page = $('page');
+let doc, content, items = [], cur = 0, name = '', drive = null, token = null, tokenExp = 0, dirty = false, timer = null, backedUp = false;
+
+const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="5"><Content>
+<Paragraph Type="Scene Heading"><Text>INT. KITCHEN - NIGHT</Text></Paragraph>
+<Paragraph Type="Action"><Text>MARA stands at the sink, the tap running. She does not notice the water overflowing.</Text></Paragraph>
+<Paragraph Type="Character"><Text>MARA</Text></Paragraph>
+<Paragraph Type="Parenthetical"><Text>(to herself)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text>Three days. Three days and nothing.</Text></Paragraph>
+<Paragraph Type="Character"><Text>JONAH (O.S.)</Text></Paragraph>
+<Paragraph Type="Dialogue"><Text>Mara? The ceiling is dripping.</Text></Paragraph>
+<Paragraph Type="Transition"><Text>CUT TO:</Text></Paragraph>
+</Content></FinalDraft>`;
+
+/* ---------- load / parse ---------- */
+function loadText(text, fname) {
+  const d = new DOMParser().parseFromString(text, 'application/xml');
+  const c = d.querySelector('FinalDraft > Content');
+  if (d.querySelector('parsererror') || !c) { status('That file is not a valid .fdx'); return false; }
+  doc = d; content = c; name = fname; dirty = false; backedUp = false;
+  items = Array.from(c.children).map(n => {
+    if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName === 'DualDialogue' ? 'Dual dialogue (kept as is, not editable yet)' : n.tagName + ' (kept as is)' };
+    const rs = []; Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
+    return { node: n, type: n.getAttribute('Type') || 'Action', runs: rs, text: txt(rs), align: n.getAttribute('Alignment') || '' };
+  });
+  if (!items.length) items.push({ node: null, type: 'Scene Heading', runs: [], text: '', align: '', dirty: true });
+  if (!(history.state && history.state.e)) history.pushState({ e: 1 }, '');
+  $('empty').classList.add('hide'); page.classList.remove('hide'); $('bar').classList.remove('hide'); place();
+  $('sv').classList.remove('hide'); $('bClose').classList.remove('hide');
+  $('title').textContent = fname; render(); status('Opened'); return true;
+}
+
+/* ---------- render ---------- */
+const owner = new WeakMap();
+let els = [], pc = { total: 1, pgOf: [], starts: [] }, pt;
+const txt = rs => rs.map(r => r.t).join('');
+const setRuns = (it, rs) => { it.runs = rs; it.text = txt(rs); it.dirty = true; };
+const ORDER = ['Bold', 'Italic', 'Underline'];
+const styleStr = st => [...ORDER.filter(x => st.has(x)), ...[...st].filter(x => !ORDER.includes(x))].join('+');
+function readRuns(el) {
+  const out = [];
+  (function walk(n, st) {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { if (c.data) { const s = styleStr(st), l = out[out.length - 1]; if (l && l.s === s) l.t += c.data; else out.push({ t: c.data, s }); } }
+      else if (c.nodeType === 1) {
+        const t = c.tagName, s = new Set(st);
+        if (t === 'B' || t === 'STRONG') s.add('Bold'); else if (t === 'I' || t === 'EM') s.add('Italic'); else if (t === 'U') s.add('Underline');
+        else if (c.dataset.s) c.dataset.s.split('+').forEach(x => s.add(x));
+        walk(c, s);
+      }
+    }
+  })(el, new Set());
+  return out;
+}
+function drawRuns(el, runs) {
+  el.textContent = '';
+  for (const r of runs) {
+    let n = document.createTextNode(r.t);
+    for (const t of r.s.split('+').filter(Boolean).reverse()) {
+      const w = document.createElement(t === 'Bold' ? 'b' : t === 'Italic' ? 'i' : t === 'Underline' ? 'u' : 'span');
+      if (w.tagName === 'SPAN') w.dataset.s = t; w.appendChild(n); n = w;
+    }
+    el.appendChild(n);
+  }
+}
+function splitRuns(rs, off) {
+  const a = [], b = []; let p = 0;
+  for (const r of rs) { const l = r.t.length; if (p + l <= off) a.push(r); else if (p >= off) b.push(r); else { a.push({ t: r.t.slice(0, off - p), s: r.s }); b.push({ t: r.t.slice(off - p), s: r.s }); } p += l; }
+  return [a, b];
+}
+function render() {
+  page.textContent = ''; els = [];
+  items.forEach((it, i) => {
+    const el = document.createElement('div');
+    if (it.ro) { el.className = 'ro'; el.contentEditable = 'false'; el.dataset.l = it.label; }
+    else {
+      el.className = 'p t-' + it.type.replace(/ /g, '');
+      { const nx = items[i + 1]; if ((it.type === 'Character' || it.type === 'Parenthetical') && !(nx && !nx.ro && (nx.type === 'Dialogue' || nx.type === 'Parenthetical'))) el.classList.add('gap'); } el.dataset.i = i;
+      if (it.align && it.align !== 'Left') el.style.textAlign = it.align.toLowerCase();
+      drawRuns(el, it.runs);
+    }
+    els[i] = el; owner.set(el, it); page.appendChild(el);
+  });
+  buildBar(); marks();
+}
+function buildBar() {
+  const t = $('types'); t.textContent = '';
+  TYPES.forEach(ty => {
+    const b = document.createElement('button'); b.textContent = ty; b.dataset.t = ty;
+    if (items[cur] && items[cur].type === ty) b.className = 'on';
+    t.appendChild(b);
+  });
+  const ty = (items[cur] && items[cur].type) || 'Action'; $('tp').textContent = (LABEL[ty] || ty) + ' \u25BE'; $('tp').dataset.t = ty;
+  { const nx = TAB[ty] || 'Action', b = $('bTab'); b.textContent = 'Tab'; const sp = document.createElement('span'); sp.className = 'sub'; sp.textContent = LABEL[nx] || nx; b.appendChild(sp); }
+  fmtState();
+}
+function focusAt(i, pos) {
+  const el = els[i]; if (!el || el.dataset.i == null) return;
+  cur = i; page.focus({ preventScroll: true });
+  const w = document.createTreeWalker(el, 4), r = document.createRange(); let n, p = 0; r.setStart(el, 0);
+  while ((n = w.nextNode())) { if (p + n.length >= pos) { r.setStart(n, pos - p); break; } p += n.length; r.setStart(n, n.length); }
+  r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); el.scrollIntoView({ block: 'nearest' });
+}
+function caret(el) {
+  const s = getSelection(); if (!s.rangeCount) return 0;
+  const r = s.getRangeAt(0).cloneRange(); r.selectNodeContents(el); r.setEnd(s.anchorNode, s.anchorOffset); return r.toString().length;
+}
+function idx(el) { const p = el.closest('.p'); return p ? +p.dataset.i : -1; }
+
+/* ---------- estimated pagination (configurable lines per page, Final Draft style widths) ---------- */
+const WID = { 'Character': 35, 'Parenthetical': 25, 'Dialogue': 35 }, SPC = { 'Scene Heading': 2, 'Action': 1, 'Character': 1, 'Transition': 1 };
+function lines(t, w) {
+  if (!t) return 1; let n = 0;
+  for (const seg of t.split('\n')) { let len = 0, l = 1; for (const wd of seg.split(' ')) { if (!len) len = wd.length; else if (len + 1 + wd.length <= w) len += 1 + wd.length; else { l++; len = wd.length; } } n += l; }
+  return n;
+}
+function paginate() {
+  const starts = [], pgOf = []; let used = 0, pg = 1;
+  items.forEach((it, i) => {
+    let h, sp; if (it.ro) { h = Math.max(2, Math.ceil(it.node.textContent.replace(/\s+/g, ' ').trim().length / 35)); sp = 1; }
+    else { h = lines(it.text, WID[it.type] || 60); sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1); }
+    const add = h + (used ? sp : 0), nx = items[i + 1];
+    const need = add + (it.type === 'Character' && nx && !nx.ro ? Math.min(2, lines(nx.text, WID[nx.type] || 60)) : 0);
+    if (used > 0 && used + need > LINES) { pg++; starts.push(i); used = h; } else used += add;
+    pgOf[i] = pg;
+  });
+  return { total: pg, starts, pgOf };
+}
+function marks() {
+  page.querySelectorAll('.pg').forEach(e => e.remove()); pc = paginate();
+  pc.starts.forEach((i, k) => { const m = document.createElement('div'); m.className = 'pg'; m.contentEditable = 'false'; m.dataset.n = (k + 2) + '.'; page.insertBefore(m, els[i]); });
+  pgInfo();
+}
+function pgInfo() { $('pgs').textContent = doc ? 'Page ' + (pc.pgOf[cur] || 1) + ' of ~' + pc.total : ''; }
+
+/* ---------- editing (one editable page, so selections can span blocks) ---------- */
+const blk = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.closest ? e.closest('.p') : null; };
+const capRuns = rs => { if (!rs.length || !rs[0].t) return rs; const c = rs[0].t[0], u = c.toUpperCase(); return c !== u && u.length === 1 ? [{ t: u + rs[0].t.slice(1), s: rs[0].s }, ...rs.slice(1)] : rs; };
+let needSync = false;
+function capFirst(el, i) {
+  const it = items[i]; if (!it || it.type !== 'Dialogue' || !it.text) return;
+  const c = it.text[0], u = c.toUpperCase(); if (c === u || u.length !== 1) return;
+  const foc = document.activeElement === page, off = foc ? caret(el) : 0, n = document.createTreeWalker(el, 4).nextNode();
+  if (!n || !n.data) return; n.replaceData(0, 1, u); setRuns(it, readRuns(el)); if (foc) focusAt(i, off);
+}
+function resync() {
+  const nx = []; els = [];
+  Array.from(page.children).forEach(c => {
+    if (c.classList.contains('pg')) return;
+    let it = owner.get(c);
+    if (c.classList.contains('ro')) { if (it) { els[nx.length] = c; nx.push(it); } return; }
+    const rs = readRuns(c);
+    if (!it) { const m = TYPES.find(t => c.className.includes('t-' + t.replace(/ /g, ''))) || 'Action'; it = { node: null, type: m, runs: rs, text: txt(rs), align: '', dirty: true }; owner.set(c, it); }
+    else if (JSON.stringify(rs) !== JSON.stringify(it.runs)) setRuns(it, rs);
+    c.dataset.i = nx.length; els[nx.length] = c; nx.push(it);
+  });
+  if (!nx.length) { items = [{ node: null, type: 'Action', runs: [], text: '', align: '', dirty: true }]; render(); focusAt(0, 0); return; }
+  items = nx; marks();
+}
+page.addEventListener('input', e => {
+  if (needSync) { needSync = false; resync(); touch(); return; }
+  const s = getSelection(), el = blk(s.anchorNode) || els[cur]; if (!el || el.dataset.i == null) return; const i = +el.dataset.i;
+  setRuns(items[i], readRuns(el));
+  if (items[i].type === 'Dialogue' && items[i].text === '(') { items[i].type = 'Parenthetical'; render(); focusAt(i, 1); touch(); return; }
+  if (!e.isComposing && autoType(i)) { touch(); return; }
+  if (!e.isComposing) capFirst(el, i);
+  touch(); suggest(); clearTimeout(pt); pt = setTimeout(marks, 400);
+});
+function autoType(i) {
+  const it = items[i]; if (!it || it.type !== 'Action' || it.text.length > 10 || !/^(INT|EXT|INT\.?\/EXT|EXT\.?\/INT|I\/E)[. ]/i.test(it.text)) return false;
+  it.type = 'Scene Heading'; it.dirty = true; const n = it.text.length; render(); focusAt(i, n); return true;
+}
+page.addEventListener('compositionend', () => setTimeout(() => { const el = els[cur]; if (el && el.dataset.i != null) { if (autoType(cur)) touch(); else capFirst(el, cur); } }, 0));
+function syncCur() {
+  if (!doc) return; const s = getSelection(); if (!s.rangeCount) return;
+  const el = blk(s.anchorNode) || blk(s.focusNode); if (!el || el.dataset.i == null) return;
+  const i = +el.dataset.i;
+  if (i !== cur || $('tp').dataset.t !== items[i].type) { cur = i; buildBar(); suggest(); pgInfo(); } else fmtState();
+}
+function fmtState() {
+  const s = getSelection(), el = s.rangeCount ? blk(s.anchorNode) : null, it = el && el.dataset.i != null ? items[+el.dataset.i] : null, sh = it && it.type === 'Scene Heading';
+  document.querySelectorAll('#fmt button').forEach(b => {
+    const f = b.dataset.f; let on = false;
+    if (f === 'bold' && sh) { for (let n = s.anchorNode; n && n !== page; n = n.parentNode) if (n.nodeType === 1 && (n.tagName === 'B' || n.tagName === 'STRONG')) on = true; }
+    else { try { on = document.queryCommandState(f); } catch (x) {} }
+    b.classList.toggle('on', !!on);
+  });
+}
+document.addEventListener('selectionchange', syncCur);
+['pointerup', 'click', 'keyup', 'touchend'].forEach(ev => page.addEventListener(ev, () => setTimeout(syncCur, 0)));
+page.addEventListener('beforeinput', e => {
+  const s = getSelection(); if (!s.rangeCount) return;
+  if (e.inputType === 'insertFromDrop' || e.inputType === 'deleteByDrag') { needSync = true; return; }
+  const el = blk(s.anchorNode) || els[cur];
+  if (!s.isCollapsed && blk(s.focusNode) !== el) { needSync = true; return; }
+  if (!el || el.dataset.i == null) return; const i = +el.dataset.i;
+  if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
+    e.preventDefault();
+    const it = items[i]; let rs = readRuns(el), off = caret(el), full = txt(rs);
+    if (it.type === 'Parenthetical' && off >= full.length && full.startsWith('(')) {
+      if (full === '(') { setRuns(it, []); it.type = 'Dialogue'; render(); focusAt(i, 0); touch(); return; }
+      if (!/\)\s*$/.test(full)) rs = [...rs, { t: ')', s: '' }];
+      full = txt(rs); off = full.length;
+    }
+    if (it.type === 'Dialogue') rs = capRuns(rs);
+    if (off === 0 && full) { items.splice(i, 0, { node: null, type: 'Action', runs: [], text: '', align: '', dirty: true }); render(); focusAt(i, 0); touch(); return; }
+    const [a, b] = splitRuns(rs, off); setRuns(it, a);
+    items.splice(i + 1, 0, { node: null, type: b.length ? it.type : (NEXT[it.type] || 'Action'), runs: b, text: txt(b), align: '', dirty: true });
+    render(); focusAt(i + 1, 0); touch();
+  } else if (e.inputType === 'deleteContentBackward' && s.isCollapsed && caret(el) === 0 && i > 0) {
+    const prev = items[i - 1]; if (prev.ro) { if (!items[i].text) { e.preventDefault(); items.splice(i, 1); render(); touch(); } return; }
+    e.preventDefault();
+    const len = prev.text.length; setRuns(prev, [...prev.runs, ...readRuns(el)]);
+    items.splice(i, 1); render(); focusAt(i - 1, len); touch();
+  } else if (e.inputType === 'deleteContentForward' && s.isCollapsed && caret(el) >= el.textContent.length && items[i + 1] && !items[i + 1].ro) {
+    e.preventDefault(); const len = items[i].text.length; setRuns(items[i], [...items[i].runs, ...items[i + 1].runs]);
+    items.splice(i + 1, 1); render(); focusAt(i, len); touch();
+  }
+});
+function selBlocks() {
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return null; const r = s.getRangeAt(0), out = [];
+  els.forEach((el, i) => {
+    const it = items[i]; if (!it || it.ro || !r.intersectsNode(el)) return;
+    const off = (n, o) => { const q = document.createRange(); q.selectNodeContents(el); q.setEnd(n, o); return q.toString().length; };
+    const a = el.contains(r.startContainer) ? off(r.startContainer, r.startOffset) : 0, b = el.contains(r.endContainer) ? off(r.endContainer, r.endOffset) : it.text.length;
+    out.push({ type: it.type, runs: splitRuns(splitRuns(readRuns(el), a)[1], b - a)[0] });
+  });
+  return out;
+}
+function clip(e) { const b = selBlocks(); if (!b) return false; e.preventDefault(); e.clipboardData.setData('application/x-fdxblocks', JSON.stringify(b)); e.clipboardData.setData('text/plain', b.map(x => txt(x.runs)).join('\n')); return true; }
+page.addEventListener('copy', e => { clip(e); });
+page.addEventListener('cut', e => { if (clip(e)) document.execCommand('delete'); });
+page.addEventListener('paste', e => {
+  e.preventDefault(); if (!getSelection().rangeCount) return;
+  let bl; const raw = e.clipboardData.getData('application/x-fdxblocks');
+  if (raw) try { bl = JSON.parse(raw); } catch (x) {}
+  if (!bl) bl = e.clipboardData.getData('text/plain').split(/\r?\n/).filter((l, k, a) => l.trim() || a.length === 1).map(l => ({ type: null, runs: l ? [{ t: l, s: '' }] : [] }));
+  if (!bl.length) return;
+  if (!getSelection().isCollapsed) document.execCommand('delete');
+  const el = blk(getSelection().anchorNode) || els[cur]; if (!el || el.dataset.i == null) return; const i = +el.dataset.i, it = items[i];
+  const [a, b] = splitRuns(readRuns(el), caret(el));
+  if (bl[0].type && !txt(a) && !txt(b)) it.type = bl[0].type;
+  if (bl.length === 1) { setRuns(it, [...a, ...bl[0].runs, ...b]); const pos = txt(a).length + txt(bl[0].runs).length; render(); focusAt(i, pos); touch(); return; }
+  setRuns(it, [...a, ...bl[0].runs]);
+  const mid = bl.slice(1).map(x => ({ node: null, type: x.type || 'Action', runs: x.runs, text: txt(x.runs), align: '', dirty: true }));
+  const last = mid[mid.length - 1], pos = txt(last.runs).length; last.runs = [...last.runs, ...b]; last.text = txt(last.runs);
+  items.splice(i + 1, 0, ...mid); render(); focusAt(i + mid.length, pos); touch();
+});
+page.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'Tab') { e.preventDefault(); const ty = items[cur].type; setType(e.shiftKey ? TYPES[(TYPES.indexOf(ty) + 5) % 6] : (TAB[ty] || 'Action')); }
+  else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); setType(TYPES[+e.key - 1]); }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
+function setType(t) {
+  const it = items[cur]; if (!it || it.ro) return;
+  if (els[cur]) setRuns(it, readRuns(els[cur]));
+  it.type = t; it.dirty = true; if (t === 'Dialogue') setRuns(it, capRuns(it.runs)); if (t === 'Parenthetical' && !it.text) setRuns(it, [{ t: '(', s: '' }]); const c = cur, pos = it.text.length;
+  render(); focusAt(c, pos); touch();
+}
+$('bar').addEventListener('pointerdown', e => e.preventDefault());
+$('tp').onclick = () => $('types').classList.toggle('hide');
+$('types').addEventListener('click', () => $('types').classList.add('hide'));
+$('bTab').onclick = () => { const it = items[cur]; if (it) setType(TAB[it.type] || 'Action'); };
+document.addEventListener('click', e => { if (!e.target.closest('#pill')) $('types').classList.add('hide'); });
+const vv = window.visualViewport;
+let baseH = innerHeight, kbSeen = false, focusT = 0;
+function vp() {
+  const r = document.documentElement.style, b = $('bar'), editing = document.activeElement === page && matchMedia('(pointer:coarse)').matches;
+  if (!editing) { baseH = innerHeight; focusT = 0; } else if (!focusT) focusT = Date.now();
+  const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+  if (editing && (kb >= 50 || innerHeight < baseH - 80)) kbSeen = true;
+  if (kb >= 50) { r.setProperty('--kb', kb + 'px'); r.setProperty('--vh', (innerHeight - kb) + 'px'); } else { r.removeProperty('--kb'); r.removeProperty('--vh'); }
+  /* If this browser never reports the keyboard (some in-app views), dock under the top bar instead of hiding behind it */
+  const top = editing && !kbSeen && Date.now() - focusT > 700;
+  b.style.top = top ? (document.querySelector('header').getBoundingClientRect().bottom + 6) + 'px' : '';
+  b.style.bottom = top ? 'auto' : '';
+}
+if (vv) { vv.addEventListener('resize', vp); vv.addEventListener('scroll', vp); } addEventListener('resize', vp); vp();
+function place() { vp(); }
+const pl = () => requestAnimationFrame(place);
+document.addEventListener('selectionchange', pl); document.querySelector('main').addEventListener('scroll', pl); addEventListener('resize', pl);
+page.addEventListener('focus', () => { pl(); setTimeout(vp, 150); setTimeout(vp, 500); setTimeout(vp, 900); }); page.addEventListener('blur', () => { pl(); setTimeout(vp, 150); }); if (vv) vv.addEventListener('resize', pl);
+$('types').addEventListener('click', e => { if (e.target.dataset.t) setType(e.target.dataset.t); });
+$('fmt').addEventListener('pointerdown', e => e.preventDefault());
+$('fmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { document.execCommand(b.dataset.f); fmtState(); } });
+
+/* ---------- close / unsaved-changes guard ---------- */
+const hideDlg = () => $('dlg').classList.add('hide');
+function closeFile() {
+  doc = null; items = []; drive = null; dirty = false; clearTimeout(timer); els = [];
+  page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide');
+  ['sv', 'bOpen', 'bClose'].forEach(k => $(k).classList.add('hide'));
+  $('title').textContent = 'FDX Editor'; $('sugg').textContent = ''; $('pgs').textContent = ''; status(''); pgInfo();
+}
+function guard(next) {
+  if (!doc || !dirty) return next();
+  $('dlg').classList.remove('hide');
+  $('dSave').onclick = async () => { await save(); if (!dirty) { hideDlg(); next(); } };
+  $('dDisc').onclick = () => { dirty = false; hideDlg(); next(); };
+  $('dKeep').onclick = hideDlg;
+}
+$('bClose').onclick = () => guard(closeFile);
+$('bSet').onclick = () => $('set').classList.remove('hide'); $('sDone').onclick = () => $('set').classList.add('hide');
+$('psz').value = LINES; $('psz').onchange = () => { LINES = +$('psz').value; try { localStorage.setItem('lines', LINES); } catch (e) {} marks(); };
+addEventListener('popstate', () => { if (!doc) return; if (dirty) { history.pushState({ e: 1 }, ''); guard(closeFile); } else closeFile(); });
+
+/* character name suggestions */
+function suggest() {
+  const box = $('sugg'); box.textContent = '';
+  const it = items[cur]; if (!it || it.type !== 'Character' || !it.text.trim()) return;
+  const q = it.text.toUpperCase().trim(), seen = new Set();
+  items.forEach(x => { if (x.type === 'Character' && x.text.trim()) seen.add(x.text.toUpperCase().replace(/\s*\(.*\)\s*$/, '').trim()); });
+  [...seen].filter(n => n.startsWith(q) && n !== q).slice(0, 5).forEach(n => {
+    const b = document.createElement('button'); b.textContent = n;
+    b.onpointerdown = ev => ev.preventDefault();
+    b.onclick = () => { setRuns(items[cur], [{ t: n, s: '' }]); const c = cur; render(); focusAt(c, n.length); box.textContent = ''; touch(); };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- save ---------- */
+function build() {
+  while (content.firstChild) content.removeChild(content.firstChild);
+  const ns = content.namespaceURI;
+  for (const it of items) {
+    let n = it.node;
+    if (!n) { n = doc.createElementNS(ns, 'Paragraph'); it.node = n; }
+    if (!it.ro) {
+      n.setAttribute('Type', it.type);
+      if (it.dirty) {
+        Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => x.remove());
+        const up = CAPS.has(it.type);
+        for (const r of (it.type === 'Dialogue' ? capRuns(it.runs) : it.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; n.appendChild(t); }
+        if (!it.runs.length) n.appendChild(doc.createElementNS(ns, 'Text'));
+      }
+    }
+    content.appendChild(n);
+  }
+  return '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n' + new XMLSerializer().serializeToString(doc.documentElement) + '\n';
+}
+function touch() {
+  dirty = true; status('Unsaved changes'); clearTimeout(timer);
+  if (drive) timer = setTimeout(() => { if (token && Date.now() < tokenExp) save(true); else status('Tap Save to reconnect to Drive'); }, 3000);
+}
+async function save(auto) {
+  if (!doc) return;
+  const xml = build();
+  if (!drive) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+    a.download = name; a.click(); dirty = false; status('Downloaded ' + name); return;
+  }
+  try {
+    status('Saving…'); const h = { Authorization: 'Bearer ' + await getToken() };
+    const m = await (await fetch(`${API}/files/${drive.id}?fields=modifiedTime`, { headers: h })).json();
+    if (m.modifiedTime !== drive.modified && !confirm('This file changed in Drive since you opened it (maybe on another device). Overwrite it with this version?')) { status('Save cancelled'); return; }
+    const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${drive.id}?uploadType=media&fields=modifiedTime`, { method: 'PATCH', headers: { ...h, 'Content-Type': 'application/xml' }, body: xml });
+    if (!r.ok) throw new Error(r.status); drive.modified = (await r.json()).modifiedTime; dirty = false;
+    status('Saved to Drive ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  } catch (err) { status('Save failed. Tap Save to retry'); }
+}
+function status(s) { $('status').textContent = s; }
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- PDF export ---------- */
+function wrapChars(runs, w, up) {
+  const out = []; let line = [], word = [];
+  const fl = () => { if (!word.length) return; if (line.length && line.length + 1 + word.length > w) { out.push(line); line = []; } else if (line.length) line.push({ c: ' ', s: '' }); line.push(...word); word = []; };
+  for (const r of runs) for (const ch of r.t) { if (ch === '\n') { fl(); out.push(line); line = []; } else if (ch === ' ') fl(); else word.push({ c: up ? ch.toUpperCase() : ch, s: r.s }); }
+  fl(); out.push(line); return out;
+}
+async function exportPdf() {
+  if (!doc) return; $('menu').classList.add('hide'); status('Making PDF…');
+  try {
+    if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: LINES === 58 ? 'a4' : 'letter' }), W = pdf.internal.pageSize.getWidth(), L = 108, CW = 7.2, TOP = 72;
+    const IND = { 'Character': 22, 'Parenthetical': 16, 'Dialogue': 10 }, blocks = [];
+    items.forEach(it => {
+      if (!it.ro) return blocks.push(it);
+      Array.from(it.node.getElementsByTagName('Paragraph')).forEach(p => blocks.push({ type: p.getAttribute('Type') || 'Action', align: p.getAttribute('Alignment') || '', runs: Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })) }));
+    });
+    const pages = [[]]; let used = 0;
+    blocks.forEach(b => {
+      const ls = wrapChars(b.type === 'Dialogue' ? capRuns(b.runs) : b.runs, WID[b.type] || 60, CAPS.has(b.type));
+      const sp = SPC[b.type] != null ? SPC[b.type] : (b.type === 'Parenthetical' || b.type === 'Dialogue' ? 0 : 1);
+      const need = ls.length + (used ? sp : 0) + (b.type === 'Character' ? 2 : 0);
+      if (used && used + need > LINES) { pages.push([]); used = 0; }
+      const gap = used ? sp : 0; pages[pages.length - 1].push({ b, ls, row: used + gap }); used += gap + ls.length;
+    });
+    pages.forEach((pg, pi) => {
+      if (pi) { pdf.addPage(); pdf.setFont('courier', 'normal'); pdf.setFontSize(12); pdf.text((pi + 1) + '.', W - 72, 48, { align: 'right' }); }
+      pdf.setFontSize(12);
+      pg.forEach(({ b, ls, row }) => ls.forEach((line, li) => {
+        const len = line.length, al = (b.align || '').toLowerCase(); let col = IND[b.type] || 0;
+        if (b.type === 'Transition' || al === 'right') col = Math.max(0, 56 - len); else if (al === 'center') col = Math.max(0, Math.floor((60 - len) / 2));
+        const y = TOP + (row + li) * 12 + 9; let k = 0;
+        while (k < len) {
+          let e = k; const st = line[k].s; while (e < len && line[e].s === st) e++;
+          const bold = st.includes('Bold') || b.type === 'Scene Heading', it2 = st.includes('Italic');
+          pdf.setFont('courier', bold ? (it2 ? 'bolditalic' : 'bold') : (it2 ? 'italic' : 'normal'));
+          const x = L + (col + k) * CW; pdf.text(line.slice(k, e).map(z => z.c).join(''), x, y);
+          if (st.includes('Underline')) pdf.line(x, y + 1.5, x + (e - k) * CW, y + 1.5);
+          k = e;
+        }
+      }));
+    });
+    pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); status('PDF saved');
+  } catch (err) { status('Could not make the PDF'); }
+}
+$('bMore').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('hide'); };
+$('mPdf').onclick = exportPdf;
+document.addEventListener('click', e => { if (!e.target.closest('#sv')) $('menu').classList.add('hide'); });
+
+/* ---------- local files ---------- */
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; drive = null; loadText(await f.text(), f.name); e.target.value = '';
+});
+const openLocal = () => $('file').click();
+$('eLocal').onclick = openLocal; $('eSample').onclick = () => { drive = null; loadText(SAMPLE, 'sample.fdx'); };
+$('bSave').onclick = () => save();
+
+/* ---------- Google Drive ---------- */
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function getToken() {
+  if (token && Date.now() < tokenExp) return token;
+  if (!window.google || !google.accounts) await loadScript('https://accounts.google.com/gsi/client');
+  return new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
+    client_id: CONFIG.CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.file',
+    callback: r => { if (r.error) return no(r); token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000; ok(token); }
+  }).requestAccessToken());
+}
+async function pickFromDrive() {
+  try {
+    const t = await getToken();
+    if (!window.gapi) await loadScript('https://apis.google.com/js/api.js');
+    await new Promise(r => gapi.load('picker', r));
+    const view = new google.picker.DocsView().setIncludeFolders(true).setMode(google.picker.DocsViewMode.LIST);
+    new google.picker.PickerBuilder().addView(view).setOAuthToken(t).setDeveloperKey(CONFIG.API_KEY).setAppId(CONFIG.APP_ID)
+      .setCallback(d => { if (d.action === 'picked') openDrive(d.docs[0].id); }).build().setVisible(true);
+  } catch (err) { status('Could not connect to Google Drive'); }
+}
+async function openDrive(id) {
+  try {
+    status('Opening…'); const h = { Authorization: 'Bearer ' + await getToken() };
+    const m = await (await fetch(`${API}/files/${id}?fields=id,name,modifiedTime`, { headers: h })).json();
+    const text = await (await fetch(`${API}/files/${id}?alt=media`, { headers: h })).text();
+    if (!loadText(text, m.name)) return;
+    drive = { id, modified: m.modifiedTime };
+    const stamp = new Date().toISOString().slice(0, 10);
+    const r = await fetch(`${API}/files/${id}/copy`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: m.name.replace(/\.fdx$/i, '') + ' (backup ' + stamp + ').fdx' }) });
+    status(r.ok ? 'Opened. Backup copy made in Drive' : 'Opened (backup copy failed)');
+  } catch (err) { status('Could not open that file'); }
+}
+if (CONFIG.CLIENT_ID && CONFIG.API_KEY) {
+  $('eDrive').classList.remove('hide'); $('eDrive').onclick = pickFromDrive;
+  $('bOpen').onclick = () => guard(pickFromDrive);
+} else {
+  $('note').textContent = 'Google Drive is not set up yet. Opening from this device works now.';
+  $('bOpen').onclick = () => guard(openLocal);
+}
+</script>
+</body>
+</html>
