@@ -1439,7 +1439,8 @@ function recorder(raw, R) { /* wraps the PDF so the same drawing can also fill t
   };
   return new Proxy(raw, { get: (t, k) => k in hook ? hook[k] : (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
 }
-async function exportPdf(reading) {
+async function exportPdf(asked) {
+  const reading = asked === true;
   if (!doc) return; if (!reading) { $('menu').classList.add('hide'); status('Making PDF…'); }
   try {
     for (const src of ['vendor/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']) { if (window.jspdf) break; try { await loadScript(src); } catch (e) {} }
@@ -1510,7 +1511,7 @@ async function exportPdf(reading) {
 $('mHints').onclick = () => { try { localStorage.setItem('hints', HINTS() ? 'off' : 'on'); } catch (e) {} $('menu').classList.add('hide'); hintUpdate(false); toast(HINTS() ? 'Tab hints on' : 'Tab hints off'); };
 $('bMenu').onclick = e => { e.stopPropagation(); $('mHints').classList.toggle('hide', !dkOn()); $('mHints').textContent = HINTS() ? 'Hide Tab hints' : 'Show Tab hints'; $('mNew').classList.toggle('hide', !(drive || pend)); sizeUi(); $('menu').classList.toggle('hide'); };
 $('mNew').onclick = newDraft; $('title').onclick = renameFile; $('ts').onclick = renameFile; $('eNew').onclick = newScript;
-$('mPdf').onclick = exportPdf;
+$('mPdf').onclick = () => exportPdf();
 document.addEventListener('click', e => { if (!e.target.closest('#mw')) $('menu').classList.add('hide'); });
 
 /* ---------- local files ---------- */
