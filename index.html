@@ -137,6 +137,7 @@ html.dk #sugg:not(:empty)::after{content:'Tab to accept';display:block;font:10.5
 #dlg,#set,#ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .box{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:360px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .box p{margin:0 0 16px;font:700 19px/1.25 var(--serif)}
+#an{display:block;margin:-6px 0 14px;color:var(--mute);font:13px/1.4 var(--ui)}#an.hide{display:none}
 .box .row{display:flex;flex-direction:column;gap:8px}
 #ai,#psz{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
 #ai{width:100%;margin:0 0 14px}
@@ -148,7 +149,7 @@ main:has(#empty:not(.hide)){overflow:hidden;padding-bottom:6px}
 #empty .art svg{width:100%;height:100%;display:block}
 #empty h1{font:700 clamp(34px,6.4vh,52px)/1 var(--serif);letter-spacing:-.035em;margin:0 0 8px;flex:none}
 #empty .tag{font-size:clamp(14.5px,2.3vh,17px);line-height:1.4;color:var(--mute);margin:0 0 clamp(12px,2.6vh,22px);max-width:30ch;flex:none}
-#empty .row,#eInstall,#openhow,#note{flex:none}
+#empty .row,#eInstall,#note{flex:none}
 #empty .row{display:flex;flex-direction:column;gap:10px}
 #empty .row button{min-height:clamp(42px,6.4vh,50px);font-size:16px;width:100%}
 #title{cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:0}
@@ -162,7 +163,16 @@ main:has(#empty:not(.hide)){overflow:hidden;padding-bottom:6px}
 .rmain .rs{display:block;font:12.5px/1.35 var(--ui);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rx{border:0;background:transparent;color:var(--mute);width:40px;min-height:44px;padding:0}
 #eInstall{display:block;margin:8px auto 0;border:0;background:transparent;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:13.5px}
-#openhow{display:block;margin:4px auto 0;border:0;background:transparent;color:var(--mute);font-size:13.5px;min-height:40px;padding:0 14px}
+#empty .sub{padding-left:clamp(28px,15%,64px);margin:0 0 clamp(12px,2.6vh,22px);flex:none}
+#empty .sub .tag{margin:0 0 6px}
+#openhow{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ink);font:500 14px var(--ui);min-height:30px;padding:0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+#openhow::before{content:'?';display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid var(--line);border-radius:50%;font:600 12px var(--ui);color:var(--mute)}
+#empty .rel{position:relative}
+#empty .dd{position:relative;padding-right:40px}
+#empty .dd::after{content:'';position:absolute;right:18px;top:50%;width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+#empty .dd.open::after{transform:translateY(-30%) rotate(-135deg)}
+.choice{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 10px 28px rgba(0,0,0,.16)}.choice.hide{display:none}
+#empty .row .choice button{border:0;background:transparent;min-height:46px;font-size:15px;text-align:left;padding:0 14px;border-radius:10px;width:100%}#empty .row .choice button.hide{display:none}#empty .row .choice button:active{background:var(--bar)}
 #howsheet{position:fixed;inset:0;background:var(--bg);z-index:25;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 #howsheet.hide{display:none}
 #howsheet .hh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 22px;border-bottom:1px solid var(--line);flex:none}
@@ -173,7 +183,6 @@ main:has(#empty:not(.hide)){overflow:hidden;padding-bottom:6px}
 #hbody li{padding:12px 0;border-top:1px solid var(--line);line-height:1.5}#hbody li:first-child{border-top:0}
 #empty .alt{display:flex;gap:10px}
 #empty .alt button{flex:1;min-height:48px;font-size:14px;padding:6px 8px;white-space:nowrap}
-#eSample{border:0;color:var(--mute);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;min-height:44px}
 #note{margin:16px 0 0;font-size:13px;color:var(--mute)}
 #bar.topmode #types{bottom:auto;top:calc(100% + 8px)}
 header{display:block;padding:10px 12px 8px}
@@ -212,7 +221,7 @@ header{display:block;padding:10px 12px 8px}
 #bClose{width:44px;justify-content:flex-start}
 #hl{text-align:center;min-width:0}
 #sub{display:flex;justify-content:center;align-items:baseline;min-width:0;font:400 12px/1.3 var(--ui);color:var(--mute);white-space:nowrap}
-#ts{flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#ts{flex:0 3 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #sub #status{flex:0 1 auto;min-width:0;margin:0;font-size:12px}
 #sub #status:not(:empty)::before{content:'\00b7';display:inline-block;margin:0 6px;text-decoration:none}
 #ts:empty + #status::before{display:none!important}
@@ -223,7 +232,7 @@ header{display:block;padding:10px 12px 8px}
 #seg button{border:0;background:transparent;min-height:30px;padding:3px 11px;font-size:13px}
 #rz{display:flex;align-items:center}#rz.hide{display:none}#rz .ic{font-size:22px;color:var(--ink);width:40px}
 #readv{padding:10px 8px 40px;overflow-x:auto}
-#readv .rp{display:block;margin:0 auto 12px;width:calc(min(100%,720px) * var(--rz,1));height:auto;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.18);border-radius:2px}
+#readv .rp{display:block;margin:0 auto 18px;width:calc(min(100%,720px) * var(--rz,1));height:auto;background:var(--bg);border-bottom:1px solid var(--line)}
 #readv p{text-align:center;color:var(--mute);font:13px var(--ui);margin:30px 0}
 #seg button.on{background:var(--accent);color:var(--onacc)}
 #pgw{position:sticky;top:8px;height:0;z-index:6;text-align:right;pointer-events:none;margin-right:8px}
@@ -243,11 +252,11 @@ header{display:block;padding:10px 12px 8px}
 ::highlight(find){background:#ffe9a8;color:inherit}
 ::highlight(findcur){background:#f0a81c;color:#000}
 #tpv{max-width:680px;margin:0 auto;container-type:inline-size}
-#tsheet{position:relative;width:100%;aspect-ratio:var(--pw,612)/var(--ph,792);--u:calc(100cqw / var(--pw,612));background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:4px;overflow:hidden;font-family:'Courier Prime','Courier New',monospace;font-size:16px;display:flex;flex-direction:column;align-items:center;padding:calc(285 * var(--u) - 18px) 6% 0}
+#tsheet{position:relative;width:100%;aspect-ratio:var(--pw,612)/var(--ph,792);--u:calc(100cqw / var(--pw,612));background:transparent;overflow:hidden;font-family:'Courier Prime','Courier New',monospace;font-size:16px;display:flex;flex-direction:column;align-items:center;padding:calc(285 * var(--u) - 18px) 6% 0}
 #tsheet input,#tsheet textarea{margin:0;border:0;box-shadow:inset 0 -1px 0 transparent;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:24px;text-align:center;padding:0;outline:none;border-radius:0;resize:none;overflow:hidden;display:block;width:100%;height:24px}
 #tsheet input:focus,#tsheet textarea:focus{box-shadow:inset 0 -1px 0 var(--ink)}
 #tsheet ::placeholder{color:var(--mute);opacity:.7}
-#tpTitle{text-transform:uppercase}
+#tpTitle{text-transform:uppercase;font-weight:700;text-decoration:underline}
 #tsheet #tpBy{margin-top:calc(40 * var(--u))}
 .tpsp{display:none}
 #tsheet #tpDraft,#tsheet #tpContact{position:absolute;left:6%;width:88%;text-align:left;font-size:14px;line-height:18px}
@@ -282,12 +291,10 @@ header{display:block;padding:10px 12px 8px}
     <div class="art">
       <svg viewBox="0 0 340 280" role="img" aria-label="A page of script with a speech bubble beneath it">
         <defs>
-          <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f0a81c" stop-opacity=".95"/><stop offset=".6" stop-color="#f0a81c" stop-opacity=".55"/><stop offset="1" stop-color="#f0a81c" stop-opacity="0"/></radialGradient>
           <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="currentColor" opacity=".55"/></pattern>
           <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1" opacity=".4"/></pattern>
         </defs>
         <g color="var(--ink)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="252" cy="92" r="72" fill="url(#glow)" stroke="none"/>
           <rect x="14" y="30" width="96" height="84" fill="url(#dots)" stroke="none"/>
           <rect x="30" y="170" width="120" height="70" fill="url(#hatch)" stroke="none"/>
           <path d="M82 34 C112 30 168 33 202 38 C207 88 205 150 200 204 C160 209 112 206 84 202 C79 150 84 90 82 34 Z" fill="var(--paper)" stroke-width="1.6"/>
@@ -299,20 +306,19 @@ header{display:block;padding:10px 12px 8px}
           <path d="M148 168 C148 144 188 134 226 142 C264 150 274 188 246 206 C232 216 216 215 208 224 L204 246 L188 220 C160 214 148 194 148 168 Z" fill="currentColor" stroke="none"/>
           <path d="M142 162 C142 138 182 128 220 136 C258 144 268 182 240 200 C226 210 210 209 202 218 L198 240 L182 214 C154 208 142 188 142 162 Z" stroke-width="1.4"/>
           <g fill="var(--paper)" stroke="none"><circle cx="180" cy="176" r="5"/><circle cx="204" cy="178" r="5"/><circle cx="228" cy="176" r="5"/></g>
-          <g transform="rotate(38 280 72)" stroke-width="1.6"><path d="M270 22 h20 v92 l-10 16 l-10 -16 z" fill="var(--paper)"/><path d="M270 40 h20"/><path d="M274 114 h12" /></g>
         </g>
       </svg>
     </div>
     <h1>subtext</h1>
-    <p class="tag">Open a script and pick up where you left off.</p>
+    <div class="sub"><p class="tag">A lightweight screenwriting editor for your .fdx files. No subscription.</p><button id="openhow">How does it work?</button></div>
     <div class="row">
-      <button id="eDrive" class="pri hide">Open from Google Drive</button>
-      <div class="alt"><button id="eLocal">Open from device</button><button id="eNew">Create new script</button></div>
-      <button id="eSample">Try a sample script</button>
+      <div class="rel"><button id="eOpen" class="pri dd">Edit a script</button>
+        <div id="oChoice" class="choice hide"><button id="eDrive" class="hide">From Google Drive</button><button id="eLocal">From this device</button></div></div>
+      <div class="rel"><button id="eCreate" class="dd">Create a script</button>
+        <div id="nChoice" class="choice hide"><button id="eNew">Blank script</button><button id="eSample">Sample script</button></div></div>
     </div>
     <div id="recent" class="hide"><h2>Recent on this device</h2><div id="rlist"></div></div>
     <button id="eInstall" class="hide">Install subtext as an app</button>
-    <button id="openhow">How it works</button>
     <p id="note"></p>
   </div>
   <div id="howsheet" class="hide" role="dialog" aria-label="How it works"><div class="hh"><h2>How it works</h2><button class="hx" id="hx" aria-label="Close">✕</button></div><div id="hbody"><ul>
@@ -335,7 +341,6 @@ header{display:block;padding:10px 12px 8px}
       <input id="tpDraft" maxlength="60" placeholder="[Draft 1] 01/01/26" aria-label="Draft and date">
       <textarea id="tpContact" rows="2" maxlength="120" placeholder="Contact details" aria-label="Contact details"></textarea>
     </div>
-    <p id="tpnote">One page only. These lines are saved into your file's title page.</p>
   </div>
 </main>
 <div id="bar" class="hide">
@@ -348,7 +353,7 @@ header{display:block;padding:10px 12px 8px}
   </div>
 </div>
 <div id="ghost"><b>Tab</b><span></span></div>
-<div id="ask" class="hide"><div class="box"><p id="aq"></p><input id="ai" class="hide"><div class="row" id="ab"></div></div></div>
+<div id="ask" class="hide"><div class="box"><p id="aq"></p><input id="ai" class="hide"><small id="an" class="hide"></small><div class="row" id="ab"></div></div></div>
 <div id="dlg" class="hide"><div class="box"><p>You have unsaved changes.</p><div class="row"><button id="dSave" class="pri">Save</button><button id="dDisc">Discard changes</button><button id="dKeep">Keep editing</button></div></div></div>
 <input type="file" id="file" accept=".fdx,text/xml,application/xml,application/octet-stream" class="hide">
 
@@ -377,7 +382,7 @@ function doTab(back) {
   if (pl.type === 'Parenthetical') setRuns(items[i + 1], [{ t: '(', s: '' }]);
   render(); focusAt(i + 1, items[i + 1].text.length); touch();
 }
-let SIZE = 'a4'; try { SIZE = localStorage.getItem('size') === 'letter' ? 'letter' : 'a4'; } catch (e) {}
+let CSP = -0.2; let SIZE = 'a4'; try { SIZE = localStorage.getItem('size') === 'letter' ? 'letter' : 'a4'; } catch (e) {}
 let LINES = SIZE === 'a4' ? 58 : 54;
 const F = { open: false, q: '', cs: false, ww: false, list: [], k: 0, t: 0 };
 const CAPS = new Set(['Scene Heading','Character','Transition']);
@@ -425,6 +430,7 @@ function loadText(text, fname) {
   const c = d.querySelector('FinalDraft > Content');
   if (d.querySelector('parsererror') || !c) { status('That file is not a valid .fdx'); return false; }
   doc = d; content = c; name = fname; dirty = false; freshDoc = false; pend = null; editedAt = null; lastSaved = ''; backedUp = false;
+  { const ps = d.querySelector('PageLayout > PageSize'), w = ps && parseFloat(ps.getAttribute('Width')); if (w) { SIZE = w > 8.4 ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; sizeUi(); } } /* the file knows its own paper size */
   items = Array.from(c.children).map(n => {
     if (n.tagName === 'DualDialogue') { const d = parseDual(n); if (d) return { node: n, ro: true, dual: d, label: 'Dual dialogue' }; }
     if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName === 'DualDialogue' ? 'Dual dialogue (kept as is, not editable yet)' : n.tagName + ' (kept as is)' };
@@ -808,7 +814,7 @@ const ptxt = el => kidsOf(el, 'Text').map(t => t.textContent).join('');
 function mapTP() {
   TP.map = {}; const c = TP.content; if (!c) return;
   const ps = kidsOf(c, 'Paragraph').map(el => ({ el, al: el.getAttribute('Alignment') || 'Left', tx: ptxt(el) })).filter(q => q.tx.trim());
-  const cen = ps.filter(q => /center/i.test(q.al)), left = ps.filter(q => /left/i.test(q.al)), m = TP.map;
+  const cen = ps.filter(q => /center/i.test(q.al)), left = ps.filter(q => !/center/i.test(q.al)), m = TP.map;
   if (cen.length) {
     m.title = cen[0]; const rest = cen.slice(1), bi = rest.findIndex(q => /^\s*(written|screenplay|teleplay|story|a (film|screenplay|story)|by\b)/i.test(q.tx));
     if (bi >= 0) { m.by = rest[bi]; if (bi > 0) m.sub = rest[0]; if (rest[bi + 1]) m.author = rest[bi + 1]; }
@@ -822,7 +828,7 @@ function readTP() {
   TP.f = { title: g('title'), sub: g('sub'), by: g('by'), author: g('author'), draft: g('draft'), contact: (m.contact || []).map(q => q.tx).join('\n') };
   TP.f.title = TP.f.title.toUpperCase(); TP.f.by = normBy(TP.f.by); /* Final Draft shows titles in capitals; the credit line reads “Written by” */
   const t = m.title && kidsOf(m.title.el, 'Text')[0];
-  TP.font = t ? (t.getAttribute('Font') || '') : ''; TP.size = t ? parseFloat(t.getAttribute('Size')) || 0 : 0; TP.ul = !!(t && /underline/i.test(t.getAttribute('Style') || ''));
+  TP.font = ''; TP.size = 0; TP.ul = true; /* custom title fonts and sizes are ignored: titles always show in the standard bold capitals */
 }
 function parseTP() { TP.content = doc.querySelector('FinalDraft > TitlePage > Content'); TP.dirty = false; mapTP(); readTP(); }
 function mkP(al, tx, style) {
@@ -909,10 +915,10 @@ async function buildRead() { /* the pages as they will print: drawn from the sam
   const NS = 'http://www.w3.org/2000/svg', fam = f => /courierprime/i.test(f) ? "'Courier Prime','Courier New',monospace" : /helvetica/i.test(f) ? 'Helvetica,Arial,sans-serif' : "'Courier New',Courier,monospace"; box.textContent = '';
   for (let pg = 0; pg < res.pages; pg++) {
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + res.W + ' ' + res.H); svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
-    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', res.W); bg.setAttribute('height', res.H); bg.setAttribute('fill', '#fff'); svg.appendChild(bg);
+    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', res.W); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
     res.ops.filter(o => o.pg === pg).forEach(o => {
-      if (o.k === 'l') { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', o.a); l.setAttribute('y1', o.b); l.setAttribute('x2', o.c); l.setAttribute('y2', o.d); l.setAttribute('stroke', '#000'); l.setAttribute('stroke-width', 0.6); svg.appendChild(l); return; }
-      const t = document.createElementNS(NS, 'text'); t.setAttribute('x', o.x); t.setAttribute('y', o.y); t.setAttribute('fill', '#000'); t.setAttribute('font-size', o.size);
+      if (o.k === 'l') { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', o.a); l.setAttribute('y1', o.b); l.setAttribute('x2', o.c); l.setAttribute('y2', o.d); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', 0.6); svg.appendChild(l); return; }
+      const t = document.createElementNS(NS, 'text'); t.setAttribute('x', o.x); t.setAttribute('y', o.y); t.setAttribute('fill', 'currentColor'); t.setAttribute('font-size', o.size);
       t.setAttribute('text-anchor', o.al === 'center' ? 'middle' : o.al === 'right' ? 'end' : 'start'); t.style.fontFamily = fam(o.fam); t.style.letterSpacing = o.cs + 'px'; t.style.whiteSpace = 'pre';
       if (/bold/i.test(o.st)) t.setAttribute('font-weight', '700'); if (/italic/i.test(o.st)) t.setAttribute('font-style', 'italic'); t.textContent = o.s; svg.appendChild(t);
     });
@@ -956,7 +962,7 @@ function guard(next) {
 }
 $('bClose').onclick = () => guard(closeFile);
 function sizeUi() { const a4 = SIZE === 'a4'; $('mSize').innerHTML = 'Switch to ' + (a4 ? 'US Letter' : 'A4') + '<small>Now ' + (a4 ? 'A4 · 58 lines' : 'US Letter · 54 lines') + '</small>'; }
-$('mSize').onclick = () => { SIZE = SIZE === 'a4' ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; try { localStorage.setItem('size', SIZE); } catch (e) {} $('menu').classList.add('hide'); sizeUi(); if (doc) { marks(); } if (view === 'title') layoutTP(); flash(SIZE === 'a4' ? 'Page size: A4' : 'Page size: US Letter'); };
+$('mSize').onclick = () => { SIZE = SIZE === 'a4' ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; try { localStorage.setItem('size', SIZE); } catch (e) {} if (doc) { const lay = doc.querySelector('PageLayout'); if (lay) { let ps = lay.querySelector('PageSize'); if (!ps) { ps = doc.createElementNS(doc.documentElement.namespaceURI, 'PageSize'); lay.insertBefore(ps, lay.firstChild); } ps.setAttribute('Width', SIZE === 'a4' ? '8.27' : '8.50'); ps.setAttribute('Height', SIZE === 'a4' ? '11.69' : '11.00'); touch(); } } $('menu').classList.add('hide'); sizeUi(); if (doc) { marks(); } if (view === 'title') layoutTP(); flash(SIZE === 'a4' ? 'Page size: A4' : 'Page size: US Letter'); };
 sizeUi();
 addEventListener('popstate', () => { if (!doc) return; if (dirty) { history.pushState({ e: 1 }, ''); guard(closeFile); } else closeFile(); });
 
@@ -1223,9 +1229,9 @@ function setDrive(o) {
   const p = parseName(o.name); drive = { id: o.id, name: o.name, stem: p.stem, date: p.date, parent: o.parent || '', modified: o.modified || '', mime: mimeFor(o.mime, o.name), todayId: o.todayId || '', hold: false };
   name = o.name; setTitle(o.name); localSoon();
 }
-function ask(msg, btns, def) {
+function ask(msg, btns, def, note) {
   return new Promise(res => {
-    $('aq').textContent = msg; const inp = $('ai'); inp.classList.toggle('hide', def == null); if (def != null) inp.value = def;
+    $('aq').textContent = msg; $('an').textContent = note || ''; $('an').classList.toggle('hide', !note); const inp = $('ai'); inp.classList.toggle('hide', def == null); if (def != null) inp.value = def;
     const row = $('ab'); row.textContent = '';
     btns.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; if (i === 0) b.className = 'pri'; b.onclick = () => { $('ask').classList.add('hide'); res({ i, v: inp.value }); }; row.appendChild(b); });
     $('ask').classList.remove('hide'); if (def != null) inp.focus();
@@ -1276,7 +1282,7 @@ async function pickFolder(t) {
   await new Promise(r => gapi.load('picker', r));
   return new Promise(res => {
     const v = new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setParent('root');
-    new google.picker.PickerBuilder().addView(v).setTitle('Choose a folder for this script').setOAuthToken(t).setDeveloperKey(CONFIG.API_KEY).setAppId(CONFIG.APP_ID)
+    new google.picker.PickerBuilder().addView(v).setTitle('Pick the folder to save into').setOAuthToken(t).setDeveloperKey(CONFIG.API_KEY).setAppId(CONFIG.APP_ID)
       .setCallback(d => { if (d.action === 'picked') res(d.docs[0].id); else if (d.action === 'cancel') res(null); }).build().setVisible(true);
   });
 }
@@ -1305,21 +1311,21 @@ async function pendSave(auto) { /* a script made offline: upload it to the chose
 }
 async function firstSave() { /* the very first save of a new script: pick where it lives */
   const xml = build(), stem = parseName(name).stem;
-  const opts = driveReady() ? ['Choose a Drive folder', 'Save in My Drive', 'Download to this device', 'Cancel'] : ['Download to this device', 'Cancel'];
-  const a = await ask('Where should “' + stem + '” be saved?', opts), pick = opts[a.i];
+  const opts = driveReady() ? ['Save to Google Drive', 'Save to this device', 'Cancel'] : ['Save to this device', 'Cancel'];
+  const a = await ask('Where should “' + stem + '” be saved?', opts, null, 'Until it’s saved, subtext only keeps a temporary copy on this device. Don’t rely on it.'), pick = opts[a.i];
   if (pick === 'Cancel') return;
-  if (pick === 'Download to this device') {
+  if (pick === 'Save to this device') {
     const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' })); l.download = name; l.click();
     freshDoc = false; dirty = false; status('Downloaded ' + name); return;
   }
   try {
     status('Saving…'); const t = await getToken(), h = { Authorization: 'Bearer ' + t};
-    let parent = 'root'; if (pick === 'Choose a Drive folder') { parent = await pickFolder(t); if (!parent) { status('Save cancelled'); return; } }
+    const parent = await pickFolder(t); if (!parent) { status('Save cancelled'); return; }
     let nm = name, k = 1; while ((await findByName(h, nm, parent)).length) nm = fileName(stem, today(), ++k);
     const c = await createDriveFile(h, parent, nm, xml);
     setDrive({ id: c.id, name: c.name, parent: (c.parents || [])[0] || parent, modified: c.modifiedTime, mime: c.mimeType });
     freshDoc = false; dirty = false; status('Saved ' + hhmm(new Date()));
-  } catch (err) { status('Save failed. Tap here to retry'); }
+  } catch (err) { status('Save failed. Tap here to retry'); const why = String((err && (err.message || err.type || err.error)) || err || '').slice(0, 70); if (why) toast('Drive said: ' + why); }
 }
 async function newScript() {
   const a = await ask('Name your new script. You can rename it any time.', ['Create', 'Cancel'], ''); if (a.i !== 0) return;
@@ -1407,20 +1413,21 @@ async function loadFonts(pdf) {
       const fn = 'CourierPrime-' + st + '.ttf'; pdf.addFileToVFS(fn, CPB64[st]); pdf.addFont(fn, 'CourierPrime', st);
       pdf.setFont('CourierPrime', st); if (!(pdf.getTextWidth('Abc') > 0)) throw new Error(fn + ' did not load');
     }
+    pdf.setFont('CourierPrime', 'normal'); pdf.setFontSize(12); pdf.setCharSpace(0); const adv = pdf.getTextWidth('MMMMMMMMMM') / 10; CSP = adv > 6 && adv < 8 ? 7 - adv : -0.2; /* land exactly on Final Draft's 7pt a character */
     pdf.setFont('courier', 'normal'); return 'CourierPrime';
   } catch (e) { try { pdf.setFont('courier', 'normal'); } catch (e2) {} return 'courier'; }
 }
 function drawTitlePage(pdf, FONT, W, H) { /* positions measured from a Final Draft 13 title page */
   const f = TP.f; if (!f.title.trim()) return false;
   const cx = (72 + W - 54) / 2, alt = TP.font && !/courier/i.test(TP.font), size = TP.size || (alt ? 24 : 12), tfont = alt ? 'helvetica' : FONT;
-  pdf.setFont(tfont, 'normal'); pdf.setFontSize(size); pdf.setCharSpace(alt ? 0 : -0.2);
+  pdf.setFont(tfont, alt ? 'normal' : 'bold'); pdf.setFontSize(size); pdf.setCharSpace(alt ? 0 : CSP);
   const tl = pdf.splitTextToSize(f.title, 400), y0 = size >= 18 ? 302 : 285, lh = size * 1.2;
   tl.forEach((ln, i) => {
     const y = y0 + i * lh, w = pdf.getTextWidth(ln); pdf.text(ln, cx, y, { align: 'center' });
     if (TP.ul || !TP.size) pdf.line(cx - w / 2, y + (size >= 18 ? 6 : 2), cx + w / 2, y + (size >= 18 ? 6 : 2));
   });
   let yb = y0 + (tl.length - 1) * lh + (size >= 18 ? 6 : 3);
-  pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.setCharSpace(-0.2);
+  pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.setCharSpace(CSP);
   if (f.sub.trim()) { yb += 30; pdf.text(f.sub, cx, yb, { align: 'center' }); }
   const yBy = Math.max(353, yb + 45 - (f.sub.trim() ? 15 : 0));
   if ((f.by || '').trim()) pdf.text(f.by, cx, yBy, { align: 'center' });
@@ -1474,7 +1481,7 @@ async function exportPdf(asked) {
     pages.forEach((pg, pi) => {
       if (pi || hasTP) pdf.addPage();
       if (pi) { pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.text((pi + 1) + '.', 522.4, 46, { align: 'right' }); }
-      pdf.setFontSize(12); pdf.setCharSpace(-0.2);
+      pdf.setFontSize(12); pdf.setCharSpace(CSP);
       const drawLine = (line, x0, y, heading) => {
         const len = line.length; let k = 0;
         while (k < len) {
@@ -1508,7 +1515,7 @@ async function exportPdf(asked) {
 }
 $('mHints').onclick = () => { try { localStorage.setItem('hints', HINTS() ? 'off' : 'on'); } catch (e) {} $('menu').classList.add('hide'); hintUpdate(false); toast(HINTS() ? 'Tab hints on' : 'Tab hints off'); };
 $('bMenu').onclick = e => { e.stopPropagation(); $('mHints').classList.toggle('hide', !dkOn()); $('mHints').textContent = HINTS() ? 'Hide Tab hints' : 'Show Tab hints'; $('mNew').classList.toggle('hide', !(drive || pend)); sizeUi(); $('menu').classList.toggle('hide'); };
-$('mNew').onclick = newDraft; $('title').onclick = renameFile; $('ts').onclick = renameFile; $('eNew').onclick = newScript;
+$('mNew').onclick = newDraft; $('title').onclick = renameFile; $('eNew').onclick = () => { $('nChoice').classList.add('hide'); $('eCreate').classList.remove('open'); newScript(); };
 $('mPdf').onclick = () => exportPdf();
 document.addEventListener('click', e => { if (!e.target.closest('#mw')) $('menu').classList.add('hide'); });
 
@@ -1517,6 +1524,10 @@ $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; drive = null; loadText(await f.text(), f.name); e.target.value = '';
 });
 const openLocal = () => $('file').click();
+const choices = (open, other) => { const c = $(open + 'Choice'), btn = $(open === 'o' ? 'eOpen' : 'eCreate'), oc = $(other + 'Choice'), ob = $(other === 'o' ? 'eOpen' : 'eCreate'); oc.classList.add('hide'); ob.classList.remove('open'); const on = c.classList.toggle('hide') === false; btn.classList.toggle('open', on); };
+$('eOpen').onclick = () => { if (!CONFIG.CLIENT_ID || !CONFIG.API_KEY) return openLocal(); choices('o', 'n'); };
+$('eCreate').onclick = () => choices('n', 'o');
+addEventListener('click', e => { if (!e.target.closest('.rel') || e.target.closest('.choice button')) { ['oChoice', 'nChoice'].forEach(k => $(k).classList.add('hide')); ['eOpen', 'eCreate'].forEach(k => $(k).classList.remove('open')); } });
 $('eLocal').onclick = openLocal; $('eSample').onclick = () => { drive = null; loadText(SAMPLE, 'sample.fdx'); };
 function downloadFdx() {
   $('menu').classList.add('hide'); if (!doc) return; const xml = build();
@@ -1576,10 +1587,10 @@ async function openDrive(id) {
   } catch (err) { status('Could not open that file'); } finally { ovHide(); }
 }
 if (CONFIG.CLIENT_ID && CONFIG.API_KEY) {
-  $('eDrive').classList.remove('hide'); $('eDrive').onclick = pickFromDrive; $('eLocal').textContent = 'Open from device';
+  $('eDrive').classList.remove('hide'); $('eDrive').onclick = pickFromDrive;
   $('bOpen').onclick = () => guard(pickFromDrive);
 } else {
-  $('eLocal').className = 'pri'; $('eLocal').textContent = 'Open from device'; $('note').textContent = 'Google Drive is not set up yet. Opening from this device works now.';
+  $('note').textContent = 'Google Drive is not set up yet. Opening from this device works now.';
   $('bOpen').onclick = () => guard(openLocal);
 }
 /* ---- installable app ---- */
