@@ -230,9 +230,8 @@ header{display:block;padding:10px 12px 8px}
 #seg{display:inline-flex;flex:none;background:var(--bar);border-radius:999px;padding:3px}
 #seg button{white-space:nowrap}
 #seg button{border:0;background:transparent;min-height:30px;padding:3px 11px;font-size:13px}
-#rz{display:flex;align-items:center}#rz.hide{display:none}#rz .ic{font-size:22px;color:var(--ink);width:40px}
-#readv{padding:10px 8px 40px;overflow-x:auto}
-#readv .rp{display:block;margin:0 auto 18px;width:calc(min(100%,720px) * var(--rz,1));height:auto;background:var(--bg);border-bottom:1px solid var(--line)}
+#readv{padding:10px 8px 40px;background:var(--desk)}
+#readv .rp{display:block;margin:0 auto 14px;width:100%;max-width:760px;height:auto;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 2px 10px rgba(0,0,0,.06);border-radius:6px}
 #readv p{text-align:center;color:var(--mute);font:13px var(--ui);margin:30px 0}
 #seg button.on{background:var(--accent);color:var(--onacc)}
 #pgw{position:sticky;top:8px;height:0;z-index:6;text-align:right;pointer-events:none;margin-right:8px}
@@ -277,7 +276,7 @@ header{display:block;padding:10px 12px 8px}
       <div id="mw"><button id="bMenu" class="ic" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button><div id="menu" class="hide"><button id="mDl">Download FDX</button><button id="mPdf">Download PDF</button><button id="mFind">Find and replace</button><button id="mHints" class="hide">Hide Tab hints</button><button id="mNew">Start new draft</button><button id="mInstall" class="hide">Install app</button><button id="mSize" class="sep"></button></div></div>
     </div>
   </div>
-  <div id="hrow2" class="hide"><div id="seg"><button id="vTitle">Title</button><button id="vScript" class="on">Script</button><button id="vRead">Preview</button></div><div id="rz" class="hide"><button id="rzm" class="ic" aria-label="Smaller">&minus;</button><button id="rzp" class="ic" aria-label="Larger">+</button></div><div id="sv" class="hide"><button id="bUndo" class="ic" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button id="bRedo" class="ic" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button></div></div>
+  <div id="hrow2" class="hide"><div id="seg"><button id="vTitle">Title</button><button id="vScript" class="on">Script</button><button id="vRead">Preview</button></div><div id="sv" class="hide"><button id="bUndo" class="ic" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button id="bRedo" class="ic" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button></div></div>
 </header>
 <div id="fbar" class="hide">
   <div class="fr"><input id="fq" placeholder="Find" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find"><span id="fc"></span>
@@ -317,7 +316,7 @@ header{display:block;padding:10px 12px 8px}
       <div class="rel"><button id="eCreate" class="dd">Create a script</button>
         <div id="nChoice" class="choice hide"><button id="eNew">Blank script</button><button id="eSample">Sample script</button></div></div>
     </div>
-    <div id="recent" class="hide"><h2>Recent on this device</h2><div id="rlist"></div></div>
+    <div id="recent" class="hide"><h2>Pick up where you left off</h2><div id="rlist"></div></div>
     <button id="eInstall" class="hide">Install subtext as an app</button>
     <p id="note"></p>
   </div>
@@ -901,21 +900,18 @@ function setView(v) {
   view = v; const t = v === 'title', r = v === 'read';
   page.classList.toggle('hide', t || r || !doc); $('tpv').classList.toggle('hide', !t); $('readv').classList.toggle('hide', !r); $('bar').classList.toggle('hide', t || r || !doc);
   $('vTitle').classList.toggle('on', t); $('vScript').classList.toggle('on', v === 'script'); $('vRead').classList.toggle('on', r);
-  $('sv').classList.toggle('hide', r || !doc); $('rz').classList.toggle('hide', !r);
+  $('sv').classList.toggle('hide', r || !doc);
   if (t) fillTP(); if (r) buildRead(); pgInfo();
 }
 $('vTitle').onclick = () => { if (doc) setView('title'); }; $('vScript').onclick = () => { if (doc) setView('script'); }; $('vRead').onclick = () => { if (doc) setView('read'); };
-const RZ = [1, 1.4, 1.9, 2.5]; let rzi = 0;
-function rzSet(d) { rzi = Math.max(0, Math.min(RZ.length - 1, rzi + d)); $('readv').style.setProperty('--rz', RZ[rzi]); }
-$('rzm').onclick = () => rzSet(-1); $('rzp').onclick = () => rzSet(1);
 async function buildRead() { /* the pages as they will print: drawn from the same layout the PDF uses */
   const box = $('readv'); box.textContent = ''; const wait = document.createElement('p'); wait.textContent = 'Setting the pages…'; box.appendChild(wait);
   let bi = 0; for (let k = 0; k < cur && items[k]; k++) bi += items[k].ro && !items[k].dual ? items[k].node.getElementsByTagName('Paragraph').length : 1;
   const res = await exportPdf(true); if (view !== 'read') return; if (!res) { setView('script'); return; }
   const NS = 'http://www.w3.org/2000/svg', fam = f => /courierprime/i.test(f) ? "'Courier Prime','Courier New',monospace" : /helvetica/i.test(f) ? 'Helvetica,Arial,sans-serif' : "'Courier New',Courier,monospace"; box.textContent = '';
   for (let pg = 0; pg < res.pages; pg++) {
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + res.W + ' ' + res.H); svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
-    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', res.W); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '66 0 ' + (res.W - 96) + ' ' + res.H); /* crop the empty side margins so the text is as big as it can be */ svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
+    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('x', 66); bg.setAttribute('width', res.W - 96); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
     res.ops.filter(o => o.pg === pg).forEach(o => {
       if (o.k === 'l') { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', o.a); l.setAttribute('y1', o.b); l.setAttribute('x2', o.c); l.setAttribute('y2', o.d); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', 0.6); svg.appendChild(l); return; }
       const t = document.createElementNS(NS, 'text'); t.setAttribute('x', o.x); t.setAttribute('y', o.y); t.setAttribute('fill', 'currentColor'); t.setAttribute('font-size', o.size);
@@ -950,7 +946,7 @@ function closeFile() {
   if (F.open) fClose(); clearTimeout(H.t); H.stack = []; H.i = -1;
   doc = null; items = []; drive = null; pend = null; editedAt = null; dirty = false; clearTimeout(timer); els = [];
   page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide');
-  ['sv', 'bOpen', 'rz', 'readv'].forEach(k => $(k).classList.add('hide')); document.querySelector('header').classList.add('hide'); $('hrow2').classList.add('hide'); $('tpv').classList.add('hide'); view = 'script'; document.querySelector('main').classList.remove('desk');
+  ['sv', 'bOpen', 'readv'].forEach(k => $(k).classList.add('hide')); document.querySelector('header').classList.add('hide'); $('hrow2').classList.add('hide'); $('tpv').classList.add('hide'); view = 'script'; document.querySelector('main').classList.remove('desk');
   setTitle('subtext'); LK = ''; renderRecent(); $('sugg').textContent = ''; $('pgs').textContent = ''; status(''); pgInfo();
 }
 function guard(next) {
@@ -1182,7 +1178,7 @@ async function renderRecent() {
     const row = document.createElement('div'), b = document.createElement('button'), x = document.createElement('button'), { main, sub } = titleParts(r.name);
     const when = new Date(r.updated), t = when.toDateString() === new Date().toDateString() ? hhmm(when) : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     row.className = 'rrow'; b.className = 'rmain'; x.className = 'rx'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove from recent');
-    b.innerHTML = '<span class="rt"></span><span class="rs"></span>'; b.firstChild.textContent = main; b.lastChild.textContent = [...sub, 'Edited ' + t, r.pend ? 'Waiting to upload to Drive' : r.fresh ? 'Not saved yet' : r.unsynced ? 'Not synced to Drive' : ''].filter(Boolean).join(' · ');
+    b.innerHTML = '<span class="rt"></span><span class="rs"></span>'; b.firstChild.textContent = main; b.lastChild.textContent = [...sub, 'Edited ' + t, r.pend ? 'Waiting to upload to Drive' : r.fresh ? 'Not saved yet' : r.unsynced ? 'Not synced to Drive' : r.driveId ? 'On Drive' : 'This device only'].filter(Boolean).join(' · ');
     b.onclick = () => openRecent(r);
     x.onclick = async () => { if ((r.unsynced || r.fresh) && (await ask('This copy hasn’t reached Drive yet. Remove it from this device anyway?', ['Remove', 'Keep'])).i !== 0) return; await idbDel(r.key); renderRecent(); };
     row.append(b, x); list.appendChild(row);
