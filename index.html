@@ -39,7 +39,8 @@ header{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;backg
 #status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tick{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:6px;fill:none;stroke:var(--warm);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-#sv .pri{padding:8px 22px}
+#sv{display:flex}
+#sv .ic:disabled{opacity:.3}
 #menu{position:absolute;right:0;top:calc(100% + 6px);z-index:15;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:190px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
 #menu button{width:100%;text-align:left;border:0;border-radius:10px;padding:10px 12px}
 #menu button:hover{background:var(--bar)}
@@ -47,9 +48,9 @@ header{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;backg
 #ver span{flex:1;min-width:0}
 #ver button{min-height:30px;padding:3px 12px;font-size:13px}
 
-main{flex:1;overflow-y:auto;background:var(--paper);padding:14px 8px 24px;scroll-padding-bottom:80px}
-main.desk{background:var(--desk)}
-#page{max-width:680px;margin:0 auto;background:var(--paper);padding:20px 16px 40vh;border:1px solid var(--line);border-radius:6px;font-family:'Courier Prime','Courier New',monospace;font-size:15px;line-height:1.35;min-height:100%;outline:none}
+main{flex:1;overflow-y:auto;background:var(--paper);padding:6px 4px 24px;scroll-padding-bottom:80px}
+main.desk{background:var(--paper)}
+#page{max-width:680px;margin:0 auto;background:var(--paper);padding:20px 16px 40vh;border:0;border-radius:0;font-family:'Courier Prime','Courier New',monospace;font-size:15px;line-height:1.35;min-height:100%;outline:none}
 @media(max-width:520px){#page{font-size:14px;padding:16px 12px 40vh}}
 #page.turn{animation:turn .6s ease}
 @keyframes turn{from{opacity:0;transform:translateY(18px) rotate(-.8deg)}to{opacity:1;transform:none}}
@@ -66,19 +67,37 @@ main.desk{background:var(--desk)}
 .ro::before{content:attr(data-l)}
 .pg{text-align:right;color:var(--mute);font:italic 13px var(--serif);border-top:1px solid var(--line);margin:2px 0 10px;padding-top:4px;user-select:none}
 .pg::after{content:attr(data-n)}
+.pg.mid{position:absolute;left:0;right:0;margin:0;padding:0 12px;border-top:1px dashed var(--line);background:transparent;pointer-events:none;line-height:1.1}
+#page{position:relative}
 
 #bar{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:12;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px calc(8px + env(safe-area-inset-bottom,0px));pointer-events:none}
 #bar>*{pointer-events:auto}
 #pill{position:relative;display:flex;align-items:center;gap:4px;width:100%;max-width:560px;background:var(--accent);color:var(--onacc);border-radius:999px;padding:5px 6px;box-shadow:0 6px 22px rgba(0,0,0,.28)}
 #pill button{color:var(--onacc);background:transparent;border:0;min-height:40px;min-width:0;padding:6px 12px;font-size:14px}
-#tp{min-width:92px}
+#tp{min-width:0;white-space:nowrap;padding:6px 8px!important;font-size:13.5px!important}
 #fmt{display:flex;flex:1;justify-content:center;gap:2px}
-#fmt button{min-width:40px;padding:6px 8px}
+#fmt button{min-width:30px;padding:6px 4px}
 #fmt button.on{background:var(--onacc);color:var(--accent)}
 #pill #bTab{background:var(--onacc);color:var(--accent);min-width:104px;min-height:46px;font-size:16px;font-weight:700;line-height:1.1}
 #bTab .sub{display:block;font-size:11px;font-weight:500;opacity:.7}
 #types{position:absolute;left:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 #pill #types button{width:100%;text-align:left;color:var(--ink);min-height:40px;padding:8px 12px;border-radius:10px;font-size:14px}
+#menu .sep{border-top:1px solid var(--line);border-radius:0 0 12px 12px;margin-top:4px}
+#menu .sep small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+/* dual dialogue: set like the page itself; a container only appears when you point at it or edit it */
+.dual{position:relative;margin:0 0 .9em}
+.dual::before{content:"";position:absolute;inset:-6px -8px;border:1px solid transparent;border-radius:10px;pointer-events:none;transition:border-color .15s}
+.dual:hover::before,.dual:focus-within::before{border-color:var(--line)}
+.dual .dh{position:absolute;right:-2px;top:-30px;opacity:0;pointer-events:none;transition:opacity .15s}
+.dual:hover .dh,.dual:focus-within .dh{opacity:1;pointer-events:auto}
+.dual .dh button{min-height:26px;padding:0 10px;font:12px var(--ui);color:var(--mute);background:var(--paper)}
+.dual .dg{display:grid;grid-template-columns:1fr 1fr;column-gap:3ch}
+.dual textarea{display:block;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;resize:none;overflow:hidden;padding:0;margin:0;outline:none;border-radius:0;line-height:1.35}
+.dual textarea:focus{background:var(--bar)}
+.dual textarea.t-Character{text-align:center;text-transform:uppercase}
+.dual textarea.t-Parenthetical{padding-left:3ch}
+.dual.hit::before{border-color:#f0a81c}
+#pill #types button.act{border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px;color:var(--mute)}
 #pill #types button.on{background:var(--accent);color:var(--onacc)}
 #sugg{display:flex;gap:6px;max-width:100%;overflow-x:auto;padding:5px 6px;background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 #sugg:empty{display:none}
@@ -98,6 +117,9 @@ main.desk{background:var(--desk)}
 #empty .tag{font-size:17px;line-height:1.45;color:var(--mute);margin:0 0 24px;max-width:30ch}
 #empty .row{display:flex;flex-direction:column;gap:10px}
 #empty .row button{min-height:50px;font-size:16px;width:100%}
+#title{cursor:pointer}
+#empty .alt{display:flex;gap:10px}
+#empty .alt button{flex:1;min-height:48px;font-size:15px}
 #eSample{border:0;color:var(--mute);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;min-height:44px}
 #note{margin:16px 0 0;font-size:13px;color:var(--mute)}
 #bar.topmode #types{bottom:auto;top:calc(100% + 8px)}
@@ -106,19 +128,36 @@ header{display:block;padding:10px 12px 8px}
 #hr{display:flex;align-items:center;gap:6px;justify-self:end}
 #bClose{justify-self:start;display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--ink);padding:0 6px 0 0;min-height:44px;min-width:36px;font-size:14px}
 #bClose svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#bClose span{display:none}
-@media(min-width:480px){#bClose span{display:inline}}
+#bClose span{display:inline}
 #meta2{display:flex;align-items:center;gap:10px;min-width:0;font-size:12.5px;color:var(--mute);justify-content:flex-end}
 #meta2 #status{font-size:12.5px;margin:0;min-width:0}
 #hl{min-width:0;text-align:center}
 #title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;word-break:break-word;font:700 16px/1.2 var(--serif)}
 #status{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #status:empty{display:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translate(-50%,-8px);background:var(--accent);color:var(--onacc);padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#aq{white-space:pre-line;font:500 15px/1.5 var(--ui)}
+#status.act{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+#meta2 #status.act{color:var(--ink)}
 #hrow2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
-#seg{display:inline-flex;background:var(--bar);border-radius:999px;padding:3px}
+#seg{display:inline-flex;flex:none;background:var(--bar);border-radius:999px;padding:3px}
+#seg button{white-space:nowrap}
+#meta2 #pgs{flex:none}
 #seg button{border:0;background:transparent;min-height:30px;padding:3px 14px;font-size:13px}
 #seg button.on{background:var(--accent);color:var(--onacc)}
 #pgs{font-size:12.5px;color:var(--mute);white-space:nowrap}
+#fbar{padding:8px 12px 10px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+#fbar .fr{display:flex;align-items:center;gap:6px}
+#fbar input{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;font:inherit;color:var(--ink);background:var(--paper);outline:none}
+#fbar input:focus{border-color:var(--ink)}
+#fbar .fr button:not(.ic){min-height:40px;padding:0 14px;white-space:nowrap}
+#fc{font-size:12.5px;color:var(--mute);white-space:nowrap;min-width:56px;text-align:right}
+#fbar .ft{display:flex;gap:6px}
+#fbar .ft button{min-height:30px;padding:0 12px;font-size:12.5px;color:var(--mute)}
+#fbar .ft button.on{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+::highlight(find){background:#ffe9a8;color:inherit}
+::highlight(findcur){background:#f0a81c;color:#000}
 #tpv{max-width:680px;margin:0 auto}
 #tsheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;min-height:calc(var(--vh,100vh) - 200px);padding:18% 7% 6%;display:flex;flex-direction:column;font-family:'Courier Prime','Courier New',monospace;font-size:15px}
 #tsheet input,#tsheet textarea{width:100%;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--ink);font:inherit;text-align:center;padding:6px 0;outline:none;border-radius:0;resize:none;overflow:hidden;display:block}
@@ -137,17 +176,23 @@ header{display:block;padding:10px 12px 8px}
 <body>
 <header class="hide">
   <div id="hrow">
-    <button id="bClose" aria-label="Back to files"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Files</span></button>
+    <button id="bClose" aria-label="Close script and go home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Close</span></button>
     <div id="hl"><div id="title">subtext</div></div>
     <div id="hr">
       <button id="bOpen" class="hide">Open</button>
-      <div id="sv" class="hide"><button id="bSave" class="pri">Save</button></div>
-      <div id="mw"><button id="bMenu" class="ic" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button><div id="menu" class="hide"><button id="mNew">Start new draft</button><button id="mPdf">Download PDF</button><button id="mSet">Settings</button></div></div>
+      <div id="sv" class="hide"><button id="bUndo" class="ic" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button id="bRedo" class="ic" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button></div>
+      <div id="mw"><button id="bMenu" class="ic" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button><div id="menu" class="hide"><button id="mDl">Download FDX</button><button id="mPdf">Download PDF</button><button id="mFind">Find and replace</button><button id="mNew">Start new draft</button><button id="mSize" class="sep"></button></div></div>
     </div>
   </div>
   <div id="hrow2" class="hide"><div id="seg"><button id="vTitle">Title page</button><button id="vScript" class="on">Script</button></div><div id="meta2"><span id="pgs"></span><span id="status"></span></div></div>
 </header>
 <div id="ver" class="hide"><span id="vt"></span><button id="vo" class="hide">Open today's version</button><button id="vx" aria-label="Dismiss">&#10005;</button></div>
+<div id="fbar" class="hide">
+  <div class="fr"><input id="fq" placeholder="Find" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find"><span id="fc"></span>
+    <button id="fPrev" class="ic" aria-label="Previous match"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button id="fNext" class="ic" aria-label="Next match"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="fX" class="ic" aria-label="Close find"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="fr"><input id="fr" placeholder="Replace with" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Replace with"><button id="fRep">Replace</button><button id="fAll">Replace all</button></div>
+  <div class="ft"><button id="fCase" aria-pressed="false">Match case</button><button id="fWord" aria-pressed="false">Whole word</button></div>
+</div>
 <main>
   <div id="empty">
     <div class="art">
@@ -178,7 +223,7 @@ header{display:block;padding:10px 12px 8px}
     <p class="tag">Open a script and pick up where you left off.</p>
     <div class="row">
       <button id="eDrive" class="pri hide">Open from Google Drive</button>
-      <button id="eLocal">Open file from this device</button>
+      <div class="alt"><button id="eLocal">Open from device</button><button id="eNew">Create new script</button></div>
       <button id="eSample">Try a sample script</button>
     </div>
     <p id="note"></p>
@@ -206,8 +251,7 @@ header{display:block;padding:10px 12px 8px}
     <button id="bTab" aria-label="Next element (Tab)">Tab</button>
   </div>
 </div>
-<div id="set" class="hide"><div class="box"><p>Settings</p><label style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">Page size <select id="psz"><option value="letter">US Letter</option><option value="a4">A4</option></select></label><div class="row"><button id="sDone" class="pri">Done</button></div></div></div>
-<div id="ask" class="hide"><div class="box"><p id="aq"></p><input id="ai" class="hide" inputmode="numeric"><div class="row" id="ab"></div></div></div>
+<div id="ask" class="hide"><div class="box"><p id="aq"></p><input id="ai" class="hide"><div class="row" id="ab"></div></div></div>
 <div id="dlg" class="hide"><div class="box"><p>You have unsaved changes.</p><div class="row"><button id="dSave" class="pri">Save</button><button id="dDisc">Discard changes</button><button id="dKeep">Keep editing</button></div></div></div>
 <input type="file" id="file" accept=".fdx,text/xml,application/xml,application/octet-stream" class="hide">
 
@@ -219,8 +263,9 @@ const TYPES = ['Scene Heading','Action','Character','Parenthetical','Dialogue','
 const LABEL = {'Scene Heading':'Scene','Action':'Action','Character':'Char','Parenthetical':'Paren','Dialogue':'Dialog','Transition':'Trans'};
 const NEXT = {'Scene Heading':'Action','Action':'Action','Character':'Dialogue','Parenthetical':'Dialogue','Dialogue':'Action','Transition':'Scene Heading'};
 const TAB = {'Scene Heading':'Action','Action':'Character','Character':'Parenthetical','Parenthetical':'Dialogue','Dialogue':'Parenthetical','Transition':'Scene Heading'};
-let SIZE = 'letter'; try { SIZE = localStorage.getItem('size') === 'a4' ? 'a4' : 'letter'; } catch (e) {}
+let SIZE = 'a4'; try { SIZE = localStorage.getItem('size') === 'letter' ? 'letter' : 'a4'; } catch (e) {}
 let LINES = SIZE === 'a4' ? 58 : 54;
+const F = { open: false, q: '', cs: false, ww: false, list: [], k: 0, t: 0 };
 const CAPS = new Set(['Scene Heading','Character','Transition']);
 const API = 'https://www.googleapis.com/drive/v3';
 const $ = id => document.getElementById(id);
@@ -240,12 +285,22 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 </Content></FinalDraft>`;
 
 /* ---------- load / parse ---------- */
+function paraData(p) {
+  const rs = []; Array.from(p.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
+  return { node: p, type: p.getAttribute('Type') || 'Dialogue', runs: rs, text: txt(rs) };
+}
+function parseDual(n) { /* the two speakers: everything up to the second Character is the left side */
+  const L = [], R = []; let side = L, seen = 0;
+  for (const p of Array.from(n.children)) { if (p.tagName !== 'Paragraph') return null; if (p.getAttribute('Type') === 'Character' && ++seen === 2) side = R; side.push(paraData(p)); }
+  return seen === 2 && L.length && R.length ? { L, R } : null;
+}
 function loadText(text, fname) {
   const d = new DOMParser().parseFromString(text, 'application/xml');
   const c = d.querySelector('FinalDraft > Content');
   if (d.querySelector('parsererror') || !c) { status('That file is not a valid .fdx'); return false; }
-  doc = d; content = c; name = fname; dirty = false; backedUp = false; $('ver').classList.add('hide');
+  doc = d; content = c; name = fname; dirty = false; freshDoc = false; lastSaved = ''; backedUp = false; $('ver').classList.add('hide');
   items = Array.from(c.children).map(n => {
+    if (n.tagName === 'DualDialogue') { const d = parseDual(n); if (d) return { node: n, ro: true, dual: d, label: 'Dual dialogue' }; }
     if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName === 'DualDialogue' ? 'Dual dialogue (kept as is, not editable yet)' : n.tagName + ' (kept as is)' };
     const rs = []; Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
     return { node: n, type: n.getAttribute('Type') || 'Action', runs: rs, text: txt(rs), align: n.getAttribute('Alignment') || '' };
@@ -254,7 +309,7 @@ function loadText(text, fname) {
   if (!(history.state && history.state.e)) history.pushState({ e: 1 }, '');
   $('empty').classList.add('hide'); page.classList.remove('hide'); $('bar').classList.remove('hide'); place();
   $('sv').classList.remove('hide'); document.querySelector('header').classList.remove('hide'); $('hrow2').classList.remove('hide'); document.querySelector('main').classList.add('desk'); parseTP(); setView('script');
-  $('title').textContent = fname.replace(/\.fdx$/i, ''); render(); status('Opened'); return true;
+  $('title').textContent = fname.replace(/\.fdx$/i, ''); render(); histReset(); status('Opened'); return true;
 }
 
 /* ---------- render ---------- */
@@ -299,7 +354,8 @@ function render() {
   page.textContent = ''; els = [];
   items.forEach((it, i) => {
     const el = document.createElement('div');
-    if (it.ro) { el.className = 'ro'; el.contentEditable = 'false'; el.dataset.l = it.label; }
+    if (it.dual) renderDual(el, it, i);
+    else if (it.ro) { el.className = 'ro'; el.contentEditable = 'false'; el.dataset.l = it.label; }
     else {
       el.className = 'p t-' + it.type.replace(/ /g, '');
       { const nx = items[i + 1]; if ((it.type === 'Character' || it.type === 'Parenthetical') && !(nx && !nx.ro && (nx.type === 'Dialogue' || nx.type === 'Parenthetical'))) el.classList.add('gap'); } el.dataset.i = i;
@@ -308,7 +364,46 @@ function render() {
     }
     els[i] = el; owner.set(el, it); page.appendChild(el);
   });
-  buildBar(); marks();
+  buildBar(); marks(); if (F.open) fScan(false);
+}
+function renderDual(el, it, i) {
+  el.className = 'dual'; el.contentEditable = 'false'; el.dataset.i = ''; delete el.dataset.i;
+  const head = document.createElement('div'); head.className = 'dh'; const bs = document.createElement('button'); bs.textContent = 'Split dual dialogue'; bs.title = 'Turn back into ordinary dialogue';
+  bs.onclick = () => splitDual(items.indexOf(it)); head.appendChild(bs); el.appendChild(head);
+  const grid = document.createElement('div'); grid.className = 'dg'; el.appendChild(grid);
+  ['L', 'R'].forEach(sd => {
+    const col = document.createElement('div'); col.className = 'dc';
+    it.dual[sd].forEach(sp => {
+      const ta = document.createElement('textarea'); ta.className = 'ds t-' + sp.type.replace(/ /g, ''); ta.rows = 1; ta.spellcheck = true; ta.value = sp.text; ta.setAttribute('aria-label', sp.type);
+      const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+      ta.addEventListener('input', () => {
+        let v = ta.value.replace(/\n/g, ' '); if (CAPS.has(sp.type)) v = v.toUpperCase(); if (v !== ta.value) ta.value = v;
+        sp.text = v; sp.runs = [{ t: v, s: '' }]; it.dirty = true; fit(); touch(); clearTimeout(pt); pt = setTimeout(marks, 300);
+      });
+      ta.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const all = Array.from(el.querySelectorAll('textarea')), k = all.indexOf(ta); if (all[k + 1]) all[k + 1].focus(); else ta.blur(); } });
+      col.appendChild(ta); requestAnimationFrame(fit);
+    });
+    grid.appendChild(col);
+  });
+  ['input', 'beforeinput', 'keydown', 'paste', 'cut', 'copy'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+}
+function groupAt(i) { /* the speaker block around item i: Character, then its parentheticals and dialogue */
+  let a = i; while (a > 0 && !items[a].ro && items[a].type !== 'Character' && (items[a].type === 'Dialogue' || items[a].type === 'Parenthetical')) a--;
+  if (!items[a] || items[a].ro || items[a].type !== 'Character') return null;
+  let b = a + 1; while (items[b] && !items[b].ro && (items[b].type === 'Dialogue' || items[b].type === 'Parenthetical')) b++;
+  return b - a >= 2 ? [a, b] : null;
+}
+function makeDual() {
+  $('types').classList.add('hide'); const g = groupAt(cur), g2 = g && groupAt(g[1]);
+  if (!g || !g2 || g2[0] !== g[1]) { flash('Put the two speakers one after the other, then tap Dual dialogue'); return; }
+  const sp = it => ({ node: it.node, type: it.type, runs: it.runs, text: it.text }), L = items.slice(g[0], g[1]).map(sp), R = items.slice(g2[0], g2[1]).map(sp);
+  items.splice(g[0], g2[1] - g[0], { node: null, ro: true, dual: { L, R }, label: 'Dual dialogue', dirty: true });
+  render(); touch(); flash('Dual dialogue made. Tap Split to undo it');
+}
+function splitDual(i) {
+  const it = items[i]; if (!it || !it.dual) return;
+  items.splice(i, 1, ...[...it.dual.L, ...it.dual.R].map(sp => ({ node: sp.node, type: sp.type, runs: sp.runs, text: sp.text, align: '', dirty: true })));
+  render(); touch();
 }
 function buildBar() {
   const t = $('types'); t.textContent = '';
@@ -317,6 +412,7 @@ function buildBar() {
     if (items[cur] && items[cur].type === ty) b.className = 'on';
     t.appendChild(b);
   });
+  { const b = document.createElement('button'); b.textContent = 'Dual dialogue'; b.dataset.act = 'dual'; b.className = 'act'; t.appendChild(b); }
   const ty = (items[cur] && items[cur].type) || 'Action'; $('tp').textContent = (LABEL[ty] || ty) + ' \u25BE'; $('tp').dataset.t = ty;
   { const nx = TAB[ty] || 'Action', b = $('bTab'); b.textContent = 'Tab'; const sp = document.createElement('span'); sp.className = 'sub'; sp.textContent = LABEL[nx] || nx; b.appendChild(sp); }
   fmtState();
@@ -336,26 +432,64 @@ function idx(el) { const p = el.closest('.p'); return p ? +p.dataset.i : -1; }
 
 /* ---------- estimated pagination (configurable lines per page, Final Draft style widths) ---------- */
 const WID = { 'Character': 36, 'Parenthetical': 26, 'Dialogue': 36 }, FULL = 63, SPC = { 'Scene Heading': 2, 'Action': 1, 'Character': 1, 'Transition': 1 };
-function lines(t, w) {
-  if (!t) return 1; let n = 0;
-  for (const seg of t.split('\n')) { let len = 0, l = 1; for (const wd of seg.split(' ')) { if (!len) len = wd.length; else if (len + 1 + wd.length <= w) len += 1 + wd.length; else { l++; len = wd.length; } } n += l; }
-  return n;
+function wrapLines(t, w) {
+  if (!t) return ['']; const out = [];
+  for (const seg of t.split('\n')) { let cur = ''; for (const wd of seg.split(' ')) { if (!cur) cur = wd; else if (cur.length + 1 + wd.length <= w) cur += ' ' + wd; else { out.push(cur); cur = wd; } } out.push(cur); }
+  return out;
+}
+const lines = (t, w) => wrapLines(t, w).length;
+const endsOf = ss => ss.map(x => /[.?!\u2026][\u201d"\u2019')\]]*\s*$/.test(x));
+/* dual dialogue columns, measured from a real script page: 28 characters wide, names centred, right column 31.5 characters across */
+const DW = t => t === 'Parenthetical' ? 22 : 28;
+const KEEP = new Set(['Scene Heading', 'Character', 'Parenthetical']);
+function pickSplit(q, off, room) { /* where a long dialogue or action block may break: at least 2 lines either side, ideally after a sentence */
+  const kmax = Math.min(room, q.h - off - 2); if (kmax < 2) return 0;
+  if (q.ends) for (let k = kmax; k >= Math.max(2, kmax - 3); k--) if (q.ends[off + k - 1]) return k;
+  return kmax;
+}
+function flow(hs) { /* shared by the editor and the PDF. Keeps a scene heading with its action and a character cue with its dialogue; long dialogue and action break across pages with (MORE) / (CONT'D) */
+  const pages = [[]], pgOf = []; let used = 0, pg = 0;
+  const SPEECH = new Set(['Dialogue', 'Parenthetical']); let carry = false;
+  const next = cont => { pages.push([]); pg++; used = cont ? 1 : 0; carry = !!cont; };
+  const eat = () => { const c = carry; carry = false; return c; };
+  hs.forEach((q, i) => {
+    let off = 0; pgOf[i] = pg + 1;
+    for (let guard = 0; guard < 400; guard++) {
+      const left = q.h - off, sp = off ? 0 : q.sp, add = left + (used ? sp : 0), dl = q.t === 'Dialogue';
+      let need = add; const cont = !off && i > 0 && SPEECH.has(q.t) && SPEECH.has(hs[i - 1].t);
+      if (!off) { let j = i; while (KEEP.has(hs[j].t) && hs[j + 1]) { j++; const n = hs[j]; need += (KEEP.has(n.t) || !n.split ? n.h : 2 + (n.t === 'Dialogue' ? 1 : 0)) + n.sp; } if (need > LINES) need = add; }
+      if (hs[i + 1] && SPEECH.has(q.t) && SPEECH.has(hs[i + 1].t)) need += 1; /* room for (MORE) if the speech carries on over the page */
+      const row = used + (used ? sp : 0);
+      if (used + need <= LINES) { pages[pg].push({ i, from: off, to: q.h, row, cue: eat() }); used += add; break; }
+      const room = LINES - row - (dl ? 1 : 0), k = q.split ? pickSplit(q, off, room) : 0;
+      if (k > 0) { pages[pg].push({ i, from: off, to: off + k, row, more: dl, cue: eat() }); off += k; next(dl); continue; }
+      if (!used) { pages[pg].push({ i, from: off, to: q.h, row, cue: eat() }); used += add; break; }
+      const c = (dl && off > 0) || cont; if (cont && pages[pg].length) pages[pg][pages[pg].length - 1].more = true;
+      next(c);
+    }
+  });
+  return { total: pg + 1, pages, pgOf };
 }
 function paginate() {
-  const starts = [], pgOf = []; let used = 0, pg = 1;
-  items.forEach((it, i) => {
-    let h, sp; if (it.ro) { h = Math.max(2, Math.ceil(it.node.textContent.replace(/\s+/g, ' ').trim().length / 35)); sp = 1; }
-    else { h = lines(it.text, WID[it.type] || FULL); sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1); }
-    const add = h + (used ? sp : 0), nx = items[i + 1];
-    const need = add + (it.type === 'Character' && nx && !nx.ro ? Math.min(2, lines(nx.text, WID[nx.type] || FULL)) : 0);
-    if (used > 0 && used + need > LINES) { pg++; starts.push(i); used = h; } else used += add;
-    pgOf[i] = pg;
-  });
-  return { total: pg, starts, pgOf };
+  return flow(items.map(it => {
+    if (it.dual) { const w = d => d.reduce((a, sp) => a + lines(sp.text, DW(sp.type)), 0); return { t: 'Dual', h: Math.max(w(it.dual.L), w(it.dual.R)), sp: 1 }; }
+    if (it.ro) return { t: 'RO', h: Math.max(2, Math.ceil(it.node.textContent.replace(/\s+/g, ' ').trim().length / 35)), sp: 1 };
+    const ls = wrapLines(it.text, WID[it.type] || FULL), sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1), canSplit = (it.type === 'Dialogue' || it.type === 'Action') && ls.length >= 4;
+    return { t: it.type, h: ls.length, sp, split: canSplit, ends: canSplit ? endsOf(ls) : null };
+  }));
 }
 function marks() {
-  page.querySelectorAll('.pg').forEach(e => e.remove()); pc = paginate();
-  pc.starts.forEach((i, k) => { const m = document.createElement('div'); m.className = 'pg'; m.contentEditable = 'false'; m.dataset.n = (k + 2) + '.'; page.insertBefore(m, els[i]); });
+  page.querySelectorAll('.pg').forEach(e => e.remove()); pc = paginate(); const mids = [];
+  pc.pages.forEach((pgs, k) => { const f = pgs[0]; if (k && f) { if (f.from === 0) { const m = document.createElement('div'); m.className = 'pg'; m.contentEditable = 'false'; m.dataset.n = (k + 1) + '.'; page.insertBefore(m, els[f.i]); } else mids.push([f, k + 1]); } });
+  mids.forEach(([f, n]) => { /* a page break inside a long block: drawn as a line across the page at that text line */
+    const el = els[f.i]; if (!el) return; const m = document.createElement('div'); m.className = 'pg mid'; m.contentEditable = 'false'; m.dataset.n = n + '.';
+    const it = items[f.i]; let y = el.offsetTop + f.from * (parseFloat(getComputedStyle(el).lineHeight) || 19);
+    try { /* find where the browser actually put that line */
+      const off = wrapLines(it.text, WID[it.type] || FULL).slice(0, f.from).reduce((n, l) => n + l.length + 1, 0), w = document.createTreeWalker(el, 4); let n, p = 0;
+      while ((n = w.nextNode())) { if (p + n.length >= off) { const r = document.createRange(); r.setStart(n, Math.min(n.length, off - p)); r.setEnd(n, Math.min(n.length, off - p + 1)); const q = r.getClientRects()[0] || r.getBoundingClientRect(); if (q && q.height) y = q.top - page.getBoundingClientRect().top; break; } p += n.length; }
+    } catch (e) {}
+    m.style.top = (y - 1) + 'px'; page.appendChild(m);
+  });
   pgInfo();
 }
 function pgInfo() { $('pgs').textContent = doc && view === 'script' ? 'Page ' + (pc.pgOf[cur] || 1) + ' of ' + pc.total : ''; $('pgs').title = 'Estimated: Final Draft may count slightly differently'; }
@@ -508,7 +642,7 @@ function place() { vp(); }
 const pl = () => requestAnimationFrame(place);
 document.addEventListener('selectionchange', pl); document.querySelector('main').addEventListener('scroll', pl); addEventListener('resize', pl);
 page.addEventListener('focus', () => { pl(); setTimeout(vp, 150); setTimeout(vp, 500); setTimeout(vp, 900); }); page.addEventListener('blur', () => { pl(); setTimeout(vp, 150); }); if (vv) vv.addEventListener('resize', pl);
-$('types').addEventListener('click', e => { if (e.target.dataset.t) setType(e.target.dataset.t); });
+$('types').addEventListener('click', e => { if (e.target.dataset.t) setType(e.target.dataset.t); else if (e.target.dataset.act === 'dual') makeDual(); });
 $('fmt').addEventListener('pointerdown', e => e.preventDefault());
 $('fmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { document.execCommand(b.dataset.f); fmtState(); } });
 
@@ -598,16 +732,21 @@ function setView(v) {
   if (t) fillTP(); pgInfo();
 }
 $('vTitle').onclick = () => { if (doc) setView('title'); }; $('vScript').onclick = () => { if (doc) setView('script'); };
-function bumpDraft(n) { /* new draft: update the number and today's date in the draft line */
-  const d = TP.f.draft; if (!d.trim()) return;
+function draftBump(d, n) { /* the draft line after a new draft: null when it holds text we don't recognise */
   const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0'), yyyy = String(now.getFullYear());
-  const nd = d.replace(/(draft\s*)\d+/i, '$1' + n).replace(/\b(\d{1,2})([\/.\-])(\d{1,2})\2(\d{2,4})\b/, (m0, a, sep, b, y) => dd + sep + mm + sep + (y.length === 2 ? yyyy.slice(2) : yyyy));
-  if (nd !== d) { TP.f.draft = nd; TP.dirty = true; if (view === 'title') fillTP(); }
+  if (!d.trim()) return '[Draft ' + n + '] ' + dd + '/' + mm + '/' + yyyy.slice(2);
+  if (!/draft[\s:#.-]*\d+/i.test(d)) return null;
+  return d.replace(/(draft[\s:#.-]*)\d+/i, '$1' + n).replace(/\b(\d{1,2})([\/.\-])(\d{1,2})\2(\d{2,4})\b/, (m0, a, sep, b, y) => dd + sep + mm + sep + (y.length === 2 ? yyyy.slice(2) : yyyy));
+}
+function bumpDraft(n) { /* new draft: update the title page's draft line (number and today's date) */
+  if (!TP.map.title) return 'no title page'; const nd = draftBump(TP.f.draft, n); if (nd === null) return 'unrecognised';
+  if (nd !== TP.f.draft) { TP.f.draft = nd; TP.dirty = true; if (view === 'title') fillTP(); } return 'ok';
 }
 
 /* ---------- close / unsaved-changes guard ---------- */
 const hideDlg = () => $('dlg').classList.add('hide');
 function closeFile() {
+  if (F.open) fClose(); clearTimeout(H.t); H.stack = []; H.i = -1;
   doc = null; items = []; drive = null; dirty = false; clearTimeout(timer); els = [];
   page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide'); $('ver').classList.add('hide');
   ['sv', 'bOpen'].forEach(k => $(k).classList.add('hide')); document.querySelector('header').classList.add('hide'); $('hrow2').classList.add('hide'); $('tpv').classList.add('hide'); view = 'script'; document.querySelector('main').classList.remove('desk');
@@ -621,23 +760,147 @@ function guard(next) {
   $('dKeep').onclick = hideDlg;
 }
 $('bClose').onclick = () => guard(closeFile);
-$('mSet').onclick = () => { $('menu').classList.add('hide'); $('set').classList.remove('hide'); }; $('sDone').onclick = () => $('set').classList.add('hide');
-$('psz').value = SIZE; $('psz').onchange = () => { SIZE = $('psz').value; LINES = SIZE === 'a4' ? 58 : 54; try { localStorage.setItem('size', SIZE); } catch (e) {} marks(); };
+function sizeUi() { const a4 = SIZE === 'a4'; $('mSize').innerHTML = 'Switch to ' + (a4 ? 'US Letter' : 'A4') + '<small>Now ' + (a4 ? 'A4 · 58 lines' : 'US Letter · 54 lines') + '</small>'; }
+$('mSize').onclick = () => { SIZE = SIZE === 'a4' ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; try { localStorage.setItem('size', SIZE); } catch (e) {} $('menu').classList.add('hide'); sizeUi(); if (doc) { marks(); } flash(SIZE === 'a4' ? 'Page size: A4' : 'Page size: US Letter'); };
+sizeUi();
 addEventListener('popstate', () => { if (!doc) return; if (dirty) { history.pushState({ e: 1 }, ''); guard(closeFile); } else closeFile(); });
 
 /* character name suggestions */
-function suggest() {
+const EXTS = ['(V.O.)', '(O.S.)', '(O.C.)'], TIMES = ['DAY', 'NIGHT', 'MORNING', 'AFTERNOON', 'EVENING', 'DAWN', 'DUSK', 'LATER', 'CONTINUOUS', 'MOMENTS LATER'], PREFIX = ['INT.', 'EXT.', 'INT./EXT.'];
+const TRANS = ['CUT TO:', 'DISSOLVE TO:', 'SMASH CUT TO:', 'MATCH CUT TO:', 'BACK TO:', 'FADE OUT.', 'FADE IN:'], SH = /^(INT\.\/EXT\.|I\/E\.?|INT\.|EXT\.)\s*(.*)$/;
+function suggest() { /* smart type: names, character extensions, scene locations and times, transitions */
   const box = $('sugg'); box.textContent = '';
-  const it = items[cur]; if (!it || it.type !== 'Character' || !it.text.trim()) return;
-  const q = it.text.toUpperCase().trim(), seen = new Set();
-  items.forEach(x => { if (x.type === 'Character' && x.text.trim()) seen.add(x.text.toUpperCase().replace(/\s*\(.*\)\s*$/, '').trim()); });
-  [...seen].filter(n => n.startsWith(q) && n !== q).slice(0, 5).forEach(n => {
-    const b = document.createElement('button'); b.textContent = n;
-    b.onpointerdown = ev => ev.preventDefault();
-    b.onclick = () => { setRuns(items[cur], [{ t: n, s: '' }]); const c = cur; render(); focusAt(c, n.length); box.textContent = ''; touch(); };
+  const it = items[cur]; if (!it || it.ro) return;
+  const add = (label, val) => {
+    const b = document.createElement('button'); b.textContent = label; b.onpointerdown = ev => ev.preventDefault();
+    b.onclick = () => { setRuns(items[cur], [{ t: val, s: '' }]); const c = cur; render(); focusAt(c, val.length); touch(); suggest(); };
     box.appendChild(b);
-  });
+  };
+  const q = (it.text || '').toUpperCase();
+  if (it.type === 'Character') {
+    if (!q.trim()) return;
+    const m = q.match(/^(.*?)\s*(\(.*)?$/), nm = m[1].trim(), ex = m[2] || '', seen = new Set();
+    items.forEach(x => { if (x.type === 'Character' && x.text.trim()) seen.add(x.text.toUpperCase().replace(/\s*\(.*\)\s*/g, ' ').trim()); });
+    if (!ex) [...seen].filter(n => n.startsWith(nm) && n !== nm).slice(0, 4).forEach(n => add(n, n));
+    if (nm && (seen.has(nm) || !ex)) EXTS.filter(e => e.startsWith(ex) && e !== ex).forEach(e => add(e, nm + ' ' + e));
+  } else if (it.type === 'Scene Heading') {
+    const m = q.match(SH);
+    if (!m) { PREFIX.filter(x => x.startsWith(q.trim())).forEach(x => add(x, x + ' ')); return; }
+    const pre = m[1], rest = m[2], k = rest.lastIndexOf(' - ');
+    if (k >= 0) { const loc = rest.slice(0, k), tp = rest.slice(k + 3); TIMES.filter(x => x.startsWith(tp) && x !== tp).slice(0, 6).forEach(x => add(x, pre + ' ' + loc + ' - ' + x)); return; }
+    const locs = [];
+    items.forEach((x, n) => { if (x.type !== 'Scene Heading' || n === cur) return; const mm = x.text.toUpperCase().match(SH); if (!mm) return; let l = mm[2].trim(); const kk = l.lastIndexOf(' - '); if (kk > 0 && TIMES.includes(l.slice(kk + 3).trim())) l = l.slice(0, kk); if (l && !locs.includes(l)) locs.unshift(l); });
+    locs.filter(l => l.startsWith(rest.trim()) && l !== rest.trim()).slice(0, 3).forEach(l => add(l, pre + ' ' + l + ' - '));
+    if (rest.trim()) ['DAY', 'NIGHT'].forEach(x => add('- ' + x, pre + ' ' + rest.trim() + ' - ' + x));
+  } else if (it.type === 'Transition') {
+    TRANS.filter(x => x.startsWith(q.trim()) && x !== q.trim()).slice(0, 5).forEach(x => add(x, x));
+  }
 }
+
+/* ---------- undo / redo: snapshots of the whole script, kept in memory while it's open ---------- */
+const H = { stack: [], i: -1, t: 0, skip: false, max: 150 };
+const cpSp = x => ({ ...x, runs: x.runs.map(r => ({ ...r })) });
+const cpIt = it => it.dual ? { ...it, dual: { L: it.dual.L.map(cpSp), R: it.dual.R.map(cpSp) } } : { ...it, runs: it.runs ? it.runs.map(r => ({ ...r })) : it.runs };
+function snapshot() { let off = 0; try { if (document.activeElement === page && els[cur] && els[cur].dataset.i != null) off = caret(els[cur]); } catch (e) {} return { items: items.map(cpIt), cur, off, tp: { ...TP.f }, key: '' }; }
+const snapKey = sn => JSON.stringify([sn.items.map(it => it.dual ? [it.dual.L.map(x => x.type + x.text), it.dual.R.map(x => x.type + x.text)] : [it.type, it.text, it.runs && it.runs.map(r => r.s).join('|'), it.align]), sn.tp]);
+function histReset() { clearTimeout(H.t); H.stack = []; H.i = -1; histCommit(); }
+function histCommit() {
+  clearTimeout(H.t); if (!doc) return; const sn = snapshot(); sn.key = snapKey(sn);
+  if (H.i >= 0 && H.stack[H.i].key === sn.key) { H.stack[H.i].cur = sn.cur; H.stack[H.i].off = sn.off; histButtons(); return; }
+  H.stack.length = H.i + 1; H.stack.push(sn); if (H.stack.length > H.max) H.stack.shift(); H.i = H.stack.length - 1; histButtons();
+}
+function histSoon() { if (H.skip) return; clearTimeout(H.t); H.t = setTimeout(histCommit, 600); histButtons(); }
+function histButtons() { const u = !!doc && (H.i > 0 || H.t), r = !!doc && H.i < H.stack.length - 1; $('bUndo').disabled = !u; $('bRedo').disabled = !r; }
+function histGo(d) {
+  if (!doc) return; if (H.t) histCommit(); const n = H.i + d; if (n < 0 || n >= H.stack.length) { flash(d < 0 ? 'Nothing to undo' : 'Nothing to redo'); return; }
+  H.i = n; const sn = H.stack[n]; H.skip = true;
+  items = sn.items.map(cpIt); cur = Math.min(sn.cur, items.length - 1); const tpNow = JSON.stringify(TP.f); TP.f = { ...sn.tp }; if (JSON.stringify(TP.f) !== tpNow) TP.dirty = true;
+  $('menu').classList.add('hide'); render(); if (view === 'title') fillTP(); else if (items[cur] && !items[cur].ro) focusAt(cur, sn.off);
+  dirty = true; status('Unsaved changes'); clearTimeout(timer);
+  if (drive && !drive.hold) timer = setTimeout(() => { if (token && Date.now() < tokenExp) save(true); else status('Tap here to reconnect to Drive'); }, 10000);
+  H.skip = false; histButtons();
+}
+$('bUndo').onclick = () => histGo(-1); $('bRedo').onclick = () => histGo(1);
+page.addEventListener('beforeinput', e => { if (e.inputType === 'historyUndo') { e.preventDefault(); histGo(-1); } else if (e.inputType === 'historyRedo') { e.preventDefault(); histGo(1); } });
+document.addEventListener('keydown', e => {
+  if (!doc || !(e.ctrlKey || e.metaKey) || e.altKey) return; const k = e.key.toLowerCase(), t = e.target;
+  if (t && t.matches && t.matches('#fbar input, #ai, textarea, input')) return; /* those keep the browser's own undo */
+  if (k === 'z') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); } else if (k === 'y') { e.preventDefault(); histGo(1); }
+});
+
+/* ---------- find and replace ---------- */
+function fTargets() {
+  const out = []; items.forEach((it, i) => { if (it.dual) ['L', 'R'].forEach(sd => it.dual[sd].forEach(sp => out.push({ i, it, sp, text: sp.text }))); else if (!it.ro) out.push({ i, it, sp: null, text: it.text }); });
+  return out;
+}
+function fRegex() {
+  if (!F.q) return null; let src = F.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (F.ww) src = '(?<![\\p{L}\\p{N}_])' + src + '(?![\\p{L}\\p{N}_])';
+  try { return new RegExp(src, 'gu' + (F.cs ? '' : 'i')); } catch (e) { return null; }
+}
+function fRange(m) {
+  const el = els[m.t.i]; if (!el || m.t.sp) return null; const w = document.createTreeWalker(el, 4), r = document.createRange(); let n, p = 0, a = false;
+  while ((n = w.nextNode())) {
+    if (!a && p + n.length > m.start) { r.setStart(n, m.start - p); a = true; }
+    if (a && p + n.length >= m.start + m.len) { r.setEnd(n, m.start + m.len - p); return r; }
+    p += n.length;
+  }
+  return null;
+}
+function fScan(scroll) {
+  const re = fRegex(); F.list = [];
+  if (re) fTargets().forEach((t, ord) => { re.lastIndex = 0; let m; while ((m = re.exec(t.text))) { if (!m[0].length) { re.lastIndex++; continue; } F.list.push({ t, ord, start: m.index, len: m[0].length }); } });
+  if (F.k >= F.list.length) F.k = 0; fShow(scroll);
+}
+function fShow(scroll) {
+  const n = F.list.length; $('fc').textContent = n ? (F.k + 1) + ' of ' + n : (F.q ? 'No matches' : '');
+  document.querySelectorAll('.dual.hit').forEach(e => e.classList.remove('hit'));
+  if (window.CSS && CSS.highlights && window.Highlight) {
+    const all = [], cur = []; F.list.forEach((m, j) => { const r = fRange(m); if (r) (j === F.k ? cur : all).push(r); });
+    CSS.highlights.set('find', new Highlight(...all)); CSS.highlights.set('findcur', new Highlight(...cur));
+  }
+  const m = F.list[F.k]; if (!m) return;
+  if (m.t.sp) { const el = els[m.t.i]; if (el) { el.classList.add('hit'); if (scroll) el.scrollIntoView({ block: 'center' }); } }
+  else if (scroll) { const r = fRange(m), el = r ? (r.startContainer.parentElement || els[m.t.i]) : els[m.t.i]; if (el) el.scrollIntoView({ block: 'center' }); }
+}
+function fGo(d) { if (!F.list.length) return; F.k = (F.k + d + F.list.length) % F.list.length; fShow(true); }
+function fApply(m, str) {
+  const o = m.t.sp || m.t.it, [a, rest] = splitRuns(o.runs, m.start), [mid, c] = splitRuns(rest, m.len), st = (mid[0] && mid[0].s) || '';
+  const nr = [...a, ...(str ? [{ t: str, s: st }] : []), ...c];
+  if (m.t.sp) { m.t.sp.runs = nr; m.t.sp.text = txt(nr); m.t.it.dirty = true; } else setRuns(m.t.it, nr);
+}
+function fReplaceOne() {
+  const m = F.list[F.k]; if (!m) return; const str = $('fr').value; fApply(m, str); const ord = m.ord, pos = m.start + str.length;
+  render(); touch(); /* render re-scans; move on to the next match after the one just replaced */
+  const j = F.list.findIndex(x => x.ord > ord || (x.ord === ord && x.start >= pos)); F.k = j >= 0 ? j : 0; fShow(true);
+}
+async function fReplaceAll() {
+  const n = F.list.length; if (!n) return; const str = $('fr').value;
+  const a = await ask('Replace all ' + n + ' matches of “' + F.q + '” with “' + str + '”? You can undo it.', ['Replace all', 'Cancel']); if (a.i !== 0) return;
+  for (let j = n - 1; j >= 0; j--) fApply(F.list[j], str);
+  render(); touch(); F.k = 0; fScan(false); flash('Replaced ' + n);
+}
+function fOpen() {
+  if (!doc) return; $('menu').classList.add('hide'); if (view !== 'script') setView('script');
+  const s = getSelection(), sel = s && !s.isCollapsed && page.contains(s.anchorNode) ? s.toString().trim() : '';
+  F.open = true; $('fbar').classList.remove('hide'); $('bar').classList.add('hide'); if (sel && sel.length < 80 && !/\n/.test(sel)) { $('fq').value = sel; F.q = sel; }
+  $('fq').focus(); $('fq').select(); fScan(true);
+}
+function fClose() {
+  F.open = false; $('fbar').classList.add('hide'); if (window.CSS && CSS.highlights) { CSS.highlights.delete('find'); CSS.highlights.delete('findcur'); }
+  document.querySelectorAll('.dual.hit').forEach(e => e.classList.remove('hit')); if (doc && view === 'script') $('bar').classList.remove('hide');
+}
+$('fq').addEventListener('input', () => { F.q = $('fq').value; F.k = 0; fScan(true); });
+$('fq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fGo(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') fClose(); });
+$('fr').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fReplaceOne(); } else if (e.key === 'Escape') fClose(); });
+$('fPrev').onclick = () => fGo(-1); $('fNext').onclick = () => fGo(1); $('fX').onclick = fClose; $('fRep').onclick = fReplaceOne; $('fAll').onclick = fReplaceAll;
+[['fCase', 'cs'], ['fWord', 'ww']].forEach(([id, k]) => $(id).onclick = () => { F[k] = !F[k]; $(id).classList.toggle('on', F[k]); $(id).setAttribute('aria-pressed', F[k]); F.k = 0; fScan(true); });
+$('mFind').onclick = fOpen;
+page.addEventListener('input', () => { if (F.open) { clearTimeout(F.t); F.t = setTimeout(() => fScan(false), 300); } });
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !doc) return; const k = e.key.toLowerCase();
+  if (k === 'f') { e.preventDefault(); fOpen(); } else if (k === 's') { e.preventDefault(); if (drive || freshDoc) save(); else downloadFdx(); }
+});
 
 /* ---------- save ---------- */
 function build() {
@@ -646,6 +909,16 @@ function build() {
   const ns = content.namespaceURI;
   for (const it of items) {
     let n = it.node;
+    if (it.dual && (it.dirty || !n)) {
+      if (!n) { n = doc.createElementNS(ns, 'DualDialogue'); it.node = n; } while (n.firstChild) n.removeChild(n.firstChild);
+      for (const sp of [...it.dual.L, ...it.dual.R]) {
+        let pn = sp.node; if (!pn) { pn = doc.createElementNS(ns, 'Paragraph'); sp.node = pn; }
+        pn.setAttribute('Type', sp.type); Array.from(pn.children).filter(x => x.tagName === 'Text').forEach(x => x.remove());
+        const up = CAPS.has(sp.type); for (const r of (sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; pn.appendChild(t); }
+        if (!sp.runs.length) pn.appendChild(doc.createElementNS(ns, 'Text')); n.appendChild(pn);
+      }
+      it.dirty = false;
+    }
     if (!n) { n = doc.createElementNS(ns, 'Paragraph'); it.node = n; }
     if (!it.ro) {
       n.setAttribute('Type', it.type);
@@ -661,14 +934,14 @@ function build() {
   return '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n' + new XMLSerializer().serializeToString(doc.documentElement) + '\n';
 }
 function touch() {
-  dirty = true; status('Unsaved changes'); clearTimeout(timer);
-  if (drive && !drive.hold) timer = setTimeout(() => { if (token && Date.now() < tokenExp) save(true); else status('Tap Save to reconnect to Drive'); }, 3000);
+  histSoon(); dirty = true; status('Unsaved changes'); clearTimeout(timer);
+  if (drive && !drive.hold) timer = setTimeout(() => { if (token && Date.now() < tokenExp) save(true); else status('Tap here to reconnect to Drive'); }, 10000);
 }
 /* ---- naming: PROJECT - DRAFT 8 - 2026-12-16 (one working file per day; earlier days are never overwritten) ---- */
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function parseName(n) {
-  const stem = n.replace(/\.fdx$/i, ''), m = stem.match(/^(.*?)\s*-\s*(\d{4}-\d{2}-\d{2})(?:\s*\((\d+)\))?$/);
-  return m ? { stem: m[1], date: m[2] } : { stem, date: '' };
+  const stem = n.replace(/\.fdx$/i, ''), m = stem.match(/^(.*?)[\s_-]*\(?(\d{4}-\d{2}-\d{2}|\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})\)?(?:\s*\((\d+)\))?$/);
+  return m && m[1].trim() ? { stem: m[1].trim(), date: m[2] } : { stem, date: '' };
 }
 const fileName = (stem, date, k) => stem + ' - ' + date + (k > 1 ? ' (' + k + ')' : '') + '.fdx';
 const mimeFor = (mt, nm) => /xml/i.test(mt || '') && /\.fdx$/i.test(nm) ? 'application/octet-stream' : (mt || 'application/octet-stream');
@@ -707,6 +980,7 @@ function ask(msg, btns, def) {
 }
 async function save(auto) {
   if (!doc) return;
+  if (freshDoc) return auto ? null : firstSave();
   const xml = build();
   if (!drive) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
@@ -720,36 +994,105 @@ async function save(auto) {
       const nm = fileName(drive.stem, today(), 1), ex = await findByName(h, nm, drive.parent);
       let to = nm, over = null;
       if (ex.length) {
-        if (auto) { drive.hold = true; status("Today's version already exists. Tap Save to choose"); return; }
+        if (auto) { drive.hold = true; status("Today's version already exists. Tap here to choose"); return; }
         const a = await ask("Today's version of this draft already exists.", ["Overwrite today's version", 'Save as a second copy for today', 'Cancel']);
         if (a.i === 2) { drive.hold = true; status('Save cancelled'); return; }
         if (a.i === 0) over = ex[0]; else { let k = 2; while ((await findByName(h, fileName(drive.stem, today(), k), drive.parent)).length) k++; to = fileName(drive.stem, today(), k); }
       }
       if (over) { const mt = await putContent(h, over.id, xml, drive.mime); setDrive({ id: over.id, name: nm, parent: drive.parent, modified: mt, mime: drive.mime }); }
       else { const c = await copyTo(h, drive.id, to), mt = await putContent(h, c.id, xml, mimeFor(c.mimeType, to)); setDrive({ id: c.id, name: to, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); }
-      dirty = false; status('Saved as ' + name); return;
+      dirty = false; status('Saved ' + hhmm(new Date()) + ' as ' + name); return;
     }
     const m = await (await fetch(`${API}/files/${drive.id}?fields=modifiedTime`, { headers: h })).json();
     if (m.modifiedTime !== drive.modified && !confirm('Today\'s file changed in Drive since you opened it (maybe on another device). Overwrite it with this version?')) { drive.hold = true; status('Save cancelled'); return; }
     drive.modified = await putContent(h, drive.id, xml, drive.mime); dirty = false;
-    status('Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-  } catch (err) { status('Save failed. Tap Save to retry'); }
+    status('Saved ' + hhmm(new Date()));
+  } catch (err) { status('Save failed. Tap here to retry'); }
+}
+function driveReady() { return !!(CONFIG.CLIENT_ID && CONFIG.API_KEY); }
+async function pickFolder(t) {
+  if (!window.gapi) await loadScript('https://apis.google.com/js/api.js');
+  await new Promise(r => gapi.load('picker', r));
+  return new Promise(res => {
+    const v = new google.picker.DocsView(google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true).setIncludeFolders(true).setParent('root');
+    new google.picker.PickerBuilder().addView(v).setTitle('Choose a folder for this script').setOAuthToken(t).setDeveloperKey(CONFIG.API_KEY).setAppId(CONFIG.APP_ID)
+      .setCallback(d => { if (d.action === 'picked') res(d.docs[0].id); else if (d.action === 'cancel') res(null); }).build().setVisible(true);
+  });
+}
+async function createDriveFile(h, parent, nm, xml) {
+  const b = 'subtextbnd', meta = { name: nm }; if (parent && parent !== 'root') meta.parents = [parent];
+  const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + b + '\r\nContent-Type: application/octet-stream\r\n\r\n' + xml + '\r\n--' + b + '--';
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,parents,modifiedTime,mimeType', { method: 'POST', headers: { ...h, 'Content-Type': 'multipart/related; boundary=' + b }, body });
+  if (!r.ok) throw new Error('create ' + r.status); return r.json();
+}
+async function firstSave() { /* the very first save of a new script: pick where it lives */
+  const xml = build(), stem = parseName(name).stem;
+  const opts = driveReady() ? ['Choose a Drive folder', 'Save in My Drive', 'Download to this device', 'Cancel'] : ['Download to this device', 'Cancel'];
+  const a = await ask('Where should “' + stem + '” be saved?', opts), pick = opts[a.i];
+  if (pick === 'Cancel') return;
+  if (pick === 'Download to this device') {
+    const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' })); l.download = name; l.click();
+    freshDoc = false; dirty = false; status('Downloaded ' + name); return;
+  }
+  try {
+    status('Saving…'); const t = await getToken(), h = { Authorization: 'Bearer ' + t};
+    let parent = 'root'; if (pick === 'Choose a Drive folder') { parent = await pickFolder(t); if (!parent) { status('Save cancelled'); return; } }
+    let nm = name, k = 1; while ((await findByName(h, nm, parent)).length) nm = fileName(stem, today(), ++k);
+    const c = await createDriveFile(h, parent, nm, xml);
+    setDrive({ id: c.id, name: c.name, parent: (c.parents || [])[0] || parent, modified: c.modifiedTime, mime: c.mimeType });
+    freshDoc = false; dirty = false; status('Saved ' + hhmm(new Date()));
+  } catch (err) { status('Save failed. Tap here to retry'); }
+}
+async function newScript() {
+  const a = await ask('Name your new script. You can rename it any time.', ['Create', 'Cancel'], ''); if (a.i !== 0) return;
+  const stem = a.v.trim().replace(/[\\/:*?"<>|]/g, '').toUpperCase(); if (!stem) { status('Give it a name first'); return; }
+  const nm = fileName(stem + ' - DRAFT 1', today(), 1), n = new Date(), p2 = v => String(v).padStart(2, '0');
+  if (!loadText('<?xml version="1.0" encoding="UTF-8" standalone="no" ?><FinalDraft DocumentType="Script" Template="No" Version="5"><Content><Paragraph Type="Scene Heading"><Text></Text></Paragraph></Content></FinalDraft>', nm)) return;
+  drive = null; freshDoc = true; TP.f = { title: stem, sub: '', by: 'Written by', author: '', draft: '[Draft 1] ' + p2(n.getDate()) + '/' + p2(n.getMonth() + 1) + '/' + String(n.getFullYear()).slice(2), contact: '' }; TP.dirty = true;
+  dirty = true; status('Not saved yet. Tap here to save'); setView('title'); await firstSave(); if (freshDoc) status('Not saved yet. Tap here to save'); tpIn.author.focus();
+}
+async function renameFile() {
+  $('menu').classList.add('hide'); if (!doc) return;
+  const cur = drive ? drive.stem : parseName(name).stem, a = await ask('Rename this script. Today’s date is added to the file name for you.', ['Rename', 'Cancel'], cur); if (a.i !== 0) return;
+  const stem = parseName(a.v.trim().replace(/[\\/:*?"<>|]/g, '') + '.fdx').stem.trim(); if (!stem || stem === cur) return;
+  if (!drive) { name = freshDoc ? fileName(stem, today(), 1) : stem + '.fdx'; $('title').textContent = name.replace(/\.fdx$/i, ''); dirty = true; status('Renamed. Save to keep it'); return; }
+  const nm = fileName(stem, today(), 1);
+  if (drive.date === today()) {
+    try {
+      status('Renaming…'); const h = { Authorization: 'Bearer ' + await getToken(), 'Content-Type': 'application/json' };
+      if ((await findByName(h, nm, drive.parent)).length) { status(nm + ' already exists'); return; }
+      const r = await fetch(`${API}/files/${drive.id}?fields=id,name`, { method: 'PATCH', headers: h, body: JSON.stringify({ name: nm }) }); if (!r.ok) throw new Error('rename');
+      Object.assign(drive, { name: nm, stem }); name = nm; $('title').textContent = nm.replace(/\.fdx$/i, ''); status(lastSaved || 'Renamed');
+    } catch (err) { status('Could not rename'); }
+  } else { /* older file: it stays as it is; the next save creates today's file under the new name */
+    drive.stem = stem; name = nm; $('title').textContent = nm.replace(/\.fdx$/i, ''); touch();
+  }
 }
 async function newDraft() {
   $('menu').classList.add('hide');
   if (!doc) return; if (!drive) { status('Open a file from Google Drive to start a new draft'); return; }
-  const m = drive.stem.match(/DRAFT\s*(\d+)/i), a = await ask('Start a new draft. This makes a new file and leaves the current one untouched.', ['Start new draft', 'Cancel'], String(m ? +m[1] + 1 : 2));
+  const m = drive.stem.match(/DRAFT\s*(\d+)/i), sug = m ? +m[1] + 1 : 2, nameFor = n => m ? drive.stem.replace(/(DRAFT\s*)\d+/i, '$1' + n) : drive.stem + ' - DRAFT ' + n;
+  const tpNew = TP.map.title ? draftBump(TP.f.draft, sug) : null;
+  const tpLine = !TP.map.title ? 'skip the title page, since this script doesn’t have one' : tpNew === null ? 'leave the title page draft line (“' + TP.f.draft + '”) as it is, since it doesn’t look like “Draft 7”' : TP.f.draft.trim() ? 'change the title page draft line from “' + TP.f.draft + '” to “' + tpNew + '”' : 'add a draft line to the title page: “' + tpNew + '”';
+  const a = await ask('This will:\n• save a copy as “' + fileName(nameFor(sug), today(), 1).replace(/\.fdx$/, '') + '” in the same folder\n• ' + tpLine + '\n• leave the current draft exactly as it is, and switch you to the new one\n\nDraft number:', ['Start new draft', 'Cancel'], String(sug));
   if (a.i !== 0) return; const n = parseInt(a.v, 10); if (!(n > 0)) { status('Enter a draft number'); return; }
+  const oldDraft = TP.f.draft, oldDirty = TP.dirty;
   try {
     status('Starting draft ' + n + '…'); const h = { Authorization: 'Bearer ' + await getToken() };
-    const stem = m ? drive.stem.replace(/(DRAFT\s*)\d+/i, '$1' + n) : drive.stem + ' - DRAFT ' + n, nm = fileName(stem, today(), 1);
+    const stem = nameFor(n), nm = fileName(stem, today(), 1);
     if ((await findByName(h, nm, drive.parent)).length) { status(nm + ' already exists'); return; }
-    bumpDraft(n); const c = await copyTo(h, drive.id, nm), mt = await putContent(h, c.id, build(), mimeFor(c.mimeType, nm));
-    setDrive({ id: c.id, name: nm, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); dirty = false; status('Started ' + nm); page.classList.remove('turn'); void page.offsetWidth; page.classList.add('turn'); setTimeout(() => page.classList.remove('turn'), 800);
-  } catch (err) { status('Could not start the new draft'); }
+    const tpRes = bumpDraft(n); const c = await copyTo(h, drive.id, nm), mt = await putContent(h, c.id, build(), mimeFor(c.mimeType, nm));
+    setDrive({ id: c.id, name: nm, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); dirty = false; status('Saved ' + hhmm(new Date())); toast('Started ' + nm.replace(/\.fdx$/, '') + (tpRes === 'ok' ? '' : tpRes === 'unrecognised' ? '. Title page draft line left as it was' : '')); page.classList.remove('turn'); void page.offsetWidth; page.classList.add('turn'); setTimeout(() => page.classList.remove('turn'), 800);
+  } catch (err) { TP.f.draft = oldDraft; TP.dirty = oldDirty; if (view === 'title') fillTP(); status('Could not start the new draft'); }
 }
 const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.6C4.2 9.8 5.2 11 6.2 12.6C8.4 8.6 11 5.6 13.6 3.4"/></svg>';
-function status(s) { const el = $('status'); el.textContent = ''; if (/^Saved/.test(s)) { el.insertAdjacentHTML('afterbegin', TICK); } el.appendChild(document.createTextNode(s)); }
+let lastSaved = '', freshDoc = false;
+const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+function savedText(iso) { const d = new Date(iso); if (isNaN(d)) return ''; return d.toDateString() === new Date().toDateString() ? 'Saved ' + hhmm(d) : 'Saved ' + d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + hhmm(d); }
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+const flash = toast, SAVEMSG = /^(Saved|Saving|Unsaved|Not saved|Save failed|Save cancelled|Tap here|Today.s version|Downloaded \d)/i;
+function status(s) { if (s && !SAVEMSG.test(s)) { if (s !== 'Opened') toast(s); return; } if (/^(Saved|Downloaded \d)/.test(s)) lastSaved = s; const el = $('status'); el.textContent = ''; el.classList.toggle('act', /Unsaved|Not saved|Tap here|failed|cancelled/i.test(s)); if (/^Saved/.test(s)) { el.insertAdjacentHTML('afterbegin', TICK); } el.appendChild(document.createTextNode(s)); }
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- PDF export ---------- */
@@ -795,6 +1138,7 @@ async function exportPdf() {
     const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: SIZE }), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), L = 108, CW = 7.0, TOP = 72, FONT = await loadFonts(pdf);
     const BASE = { 'Character': 252, 'Parenthetical': 209, 'Dialogue': 180 }, blocks = [];
     items.forEach(it => {
+      if (it.dual) return blocks.push({ type: 'Dual', dual: it.dual, runs: [], align: '' });
       if (!it.ro) return blocks.push(it);
       Array.from(it.node.getElementsByTagName('Paragraph')).forEach(p => blocks.push({ type: p.getAttribute('Type') || 'Action', align: p.getAttribute('Alignment') || '', runs: Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })) }));
     });
@@ -804,43 +1148,57 @@ async function exportPdf() {
       const b = blocks[k];
       if (b.type === 'Scene Heading') lastChar = '';
       else if (b.type === 'Character') {
-        const nm = txt(b.runs).toUpperCase().replace(/\s*\(CONT['\u2019]D\)\s*$/, '').trim();
-        if (nm && nm === lastChar) blocks[k] = Object.assign({}, b, { runs: [...b.runs, { t: ' (CONT\u2019D)', s: '' }] });
+        const nm = txt(b.runs).toUpperCase().replace(/\s*\(.*?\)\s*/g, ' ').trim(), has = /CONT['\u2019]D\)\s*$/i.test(txt(b.runs));
+        if (nm && nm === lastChar && !has) blocks[k] = Object.assign({}, b, { runs: [...b.runs, { t: ' (CONT\u2019D)', s: '' }] });
         lastChar = nm;
       }
     }
-    const pages = [[]]; let used = 0;
-    blocks.forEach(b => {
-      const ls = wrapChars(b.type === 'Dialogue' ? capRuns(b.runs) : b.runs, WID[b.type] || FULL, CAPS.has(b.type));
-      const sp = SPC[b.type] != null ? SPC[b.type] : (b.type === 'Parenthetical' || b.type === 'Dialogue' ? 0 : 1);
-      const need = ls.length + (used ? sp : 0) + (b.type === 'Character' ? 2 : 0);
-      if (used && used + need > LINES) { pages.push([]); used = 0; }
-      const gap = used ? sp : 0; pages[pages.length - 1].push({ b, ls, row: used + gap }); used += gap + ls.length;
+    const DX = { L: L, R: L + 31.5 * CW };
+    const dualCols = d => ['L', 'R'].map(sd => d[sd].map(sp => ({ sp, ls: wrapChars(sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs, DW(sp.type), CAPS.has(sp.type)) })));
+    const prep = blocks.map(b => {
+      if (b.type === 'Dual') { const cols = dualCols(b.dual), hh = cols.map(c => c.reduce((a, x) => a + x.ls.length, 0)); return { b, cols, ls: new Array(Math.max(...hh)).fill([]), sp: 1 }; }
+      return { b, ls: wrapChars(b.type === 'Dialogue' ? capRuns(b.runs) : b.runs, WID[b.type] || FULL, CAPS.has(b.type)), sp: SPC[b.type] != null ? SPC[b.type] : (b.type === 'Parenthetical' || b.type === 'Dialogue' ? 0 : 1) };
     });
+    const fl = flow(prep.map(q => { const can = (q.b.type === 'Dialogue' || q.b.type === 'Action') && q.ls.length >= 4; return { t: q.b.type, h: q.ls.length, sp: q.sp, split: can, ends: can ? endsOf(q.ls.map(l => l.map(z => z.c).join(''))) : null }; }));
+    const cueName = i => { for (let k = i; k >= 0 && k > i - 8; k--) if (prep[k].b.type === 'Character') return txt(prep[k].b.runs).toUpperCase().replace(/\s*\(CONT['\u2019]D\)\s*$/, '').trim(); return ''; };
+    const pages = fl.pages.map(pg => pg.map(sg => ({ ...sg, q: prep[sg.i], cue: sg.cue ? cueName(sg.i) : '' })));
     const hasTP = drawTitlePage(pdf, FONT, W, H);
     pages.forEach((pg, pi) => {
       if (pi || hasTP) pdf.addPage();
       if (pi) { pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.text((pi + 1) + '.', 522.4, 46, { align: 'right' }); }
       pdf.setFontSize(12); pdf.setCharSpace(-0.2);
-      pg.forEach(({ b, ls, row }) => ls.forEach((line, li) => {
-        const len = line.length, al = (b.align || '').toLowerCase(); let x0 = BASE[b.type] || L;
-        if (b.type === 'Transition' || al === 'right') x0 = Math.max(L, W - 72 - len * CW); else if (al === 'center') x0 = Math.max(L, (L + W - 72) / 2 - len * CW / 2);
-        const y = TOP + (row + li) * 12 + 9; let k = 0;
+      const drawLine = (line, x0, y, heading) => {
+        const len = line.length; let k = 0;
         while (k < len) {
           let e = k; const st = line[k].s; while (e < len && line[e].s === st) e++;
-          const bold = st.includes('Bold') || b.type === 'Scene Heading', it2 = st.includes('Italic');
+          const bold = st.includes('Bold') || heading, it2 = st.includes('Italic');
           pdf.setFont(FONT, bold ? (it2 ? 'bolditalic' : 'bold') : (it2 ? 'italic' : 'normal'));
           const x = x0 + k * CW; pdf.text(line.slice(k, e).map(z => z.c).join(''), x, y);
           if (st.includes('Underline')) pdf.line(x, y + 1.5, x + (e - k) * CW, y + 1.5);
           k = e;
         }
-      }));
+      };
+      const plain = (tx, w) => wrapChars([{ t: tx, s: '' }], w, false)[0], rowY = r => TOP + r * 12 + 9;
+      pg.forEach(sg => {
+        const b = sg.q.b, row = sg.row;
+        if (b.type === 'Dual') {
+          sg.q.cols.forEach((col, ci) => { let r = row; col.forEach(({ sp, ls }) => ls.forEach(line => { const x0 = DX[ci ? 'R' : 'L'] + (sp.type === 'Character' ? Math.max(0, Math.floor((28 - line.length) / 2)) * CW : sp.type === 'Parenthetical' ? 3 * CW : 0); drawLine(line, x0, rowY(r++), false); })); });
+          return;
+        }
+        if (sg.cue) drawLine(plain(sg.cue + ' (CONT\u2019D)', 40), BASE.Character, rowY(row - 1), false);
+        sg.q.ls.slice(sg.from, sg.to).forEach((line, li) => {
+          const len = line.length, al = (b.align || '').toLowerCase(); let x0 = BASE[b.type] || L;
+          if (b.type === 'Transition' || al === 'right') x0 = Math.max(L, W - 72 - len * CW); else if (al === 'center') x0 = Math.max(L, (L + W - 72) / 2 - len * CW / 2);
+          drawLine(line, x0, rowY(row + li), b.type === 'Scene Heading');
+        });
+        if (sg.more) drawLine(plain('(MORE)', 10), BASE.Character, rowY(row + sg.to - sg.from), false);
+      });
     });
-    pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); status(FONT === 'courier' ? 'PDF downloaded with standard Courier' : 'PDF downloaded');
-  } catch (err) { status('Could not make the PDF'); }
+    pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); flash(FONT === 'courier' ? 'PDF made with standard Courier' : 'PDF downloaded');
+  } catch (err) { flash('Could not make the PDF'); }
 }
-$('bMenu').onclick = e => { e.stopPropagation(); $('mNew').classList.toggle('hide', !drive); $('mPdf').classList.toggle('hide', !doc); $('menu').classList.toggle('hide'); };
-$('mNew').onclick = newDraft;
+$('bMenu').onclick = e => { e.stopPropagation(); $('mNew').classList.toggle('hide', !drive); sizeUi(); $('menu').classList.toggle('hide'); };
+$('mNew').onclick = newDraft; $('title').onclick = renameFile; $('eNew').onclick = newScript;
 $('mPdf').onclick = exportPdf;
 document.addEventListener('click', e => { if (!e.target.closest('#mw')) $('menu').classList.add('hide'); });
 
@@ -850,7 +1208,14 @@ $('file').addEventListener('change', async e => {
 });
 const openLocal = () => $('file').click();
 $('eLocal').onclick = openLocal; $('eSample').onclick = () => { drive = null; loadText(SAMPLE, 'sample.fdx'); };
-$('bSave').onclick = () => save();
+function downloadFdx() {
+  $('menu').classList.add('hide'); if (!doc) return; const xml = build();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' })); a.download = name; a.click();
+  if (!drive) { freshDoc = false; dirty = false; status('Downloaded ' + hhmm(new Date())); toast('Downloaded ' + name); } else toast('Downloaded ' + name);
+}
+$('mDl').onclick = downloadFdx;
+$('status').onclick = () => { if (doc && $('status').classList.contains('act')) save(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && doc && dirty && drive && !drive.hold && token && Date.now() < tokenExp) { clearTimeout(timer); save(true); } });
 
 /* ---------- Google Drive ---------- */
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -881,16 +1246,17 @@ async function openDrive(id) {
     const par = (m.parents || [])[0] || '', pn = parseName(m.name); let todayId = '';
     if (pn.date !== today()) { try { const ex = await findByName(h, fileName(pn.stem, today(), 1), par); todayId = ex[0] ? ex[0].id : ''; } catch (e) {} }
     setDrive({ id, name: m.name, parent: par, modified: m.modifiedTime, mime: m.mimeType, todayId });
-    status('Opened');
+    status(savedText(m.modifiedTime) || 'Opened');
   } catch (err) { status('Could not open that file'); }
 }
 if (CONFIG.CLIENT_ID && CONFIG.API_KEY) {
-  $('eDrive').classList.remove('hide'); $('eDrive').onclick = pickFromDrive;
+  $('eDrive').classList.remove('hide'); $('eDrive').onclick = pickFromDrive; $('eLocal').textContent = 'Open from device';
   $('bOpen').onclick = () => guard(pickFromDrive);
 } else {
-  $('note').textContent = 'Google Drive is not set up yet. Opening from this device works now.';
+  $('eLocal').className = 'pri'; $('eLocal').textContent = 'Open from device'; $('note').textContent = 'Google Drive is not set up yet. Opening from this device works now.';
   $('bOpen').onclick = () => guard(openLocal);
 }
 </script>
+<div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
