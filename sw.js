@@ -1,7 +1,7 @@
 /* subtext service worker: keeps the app working offline.
    index.html is fetched fresh whenever you're online, so uploading a new version to GitHub just works.
    Bump VERSION only if you change a cached asset (fonts, icons, vendor, manifest). */
-const VERSION = 'subtext-v2';
+const VERSION = 'subtext-v3';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg',

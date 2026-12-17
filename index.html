@@ -420,6 +420,7 @@ function titleParts(nm) { /* project name, then draft and date */
   return { main, sub, draft: m && m[1].trim() ? +m[2] : 0, rest: sub.filter(x => !/^Draft \d+$/.test(x)) };
 }
 function setTitle(nm) {
+  { const pd = parseName(nm).date; if (doc && TP && TP.map && /^\d{4}-\d{2}-\d{2}$/.test(pd || '')) tpDate(pd); } /* the title page date always matches the date shown at the top */
   const t = $('title'), { main, rest, draft } = titleParts(nm); t.textContent = ''; t.title = nm.replace(/\.fdx$/i, '');
   const a = document.createElement('span'); a.className = 'tm'; a.textContent = main; t.appendChild(a);
   if (draft) { const b = document.createElement('button'); b.className = 'dr'; b.textContent = 'Draft ' + draft; b.title = 'Change draft number'; b.onclick = e => { e.stopPropagation(); changeDraft(); }; t.appendChild(b); }
