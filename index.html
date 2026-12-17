@@ -257,7 +257,7 @@ header{display:block;padding:10px 12px 8px}
 #tsheet input:focus,#tsheet textarea:focus{box-shadow:inset 0 -1px 0 var(--ink)}
 #tsheet ::placeholder{color:var(--mute);opacity:.7}
 #tpTitle{text-transform:uppercase;font-weight:700;text-decoration:underline}
-#tsheet #tpBy{margin-top:calc(40 * var(--u))}
+#tsheet #tpBy{margin-top:calc(26 * var(--u))}
 .tpsp{display:none}
 #tsheet #tpDraft,#tsheet #tpContact{position:absolute;left:6%;width:88%;text-align:left;font-size:14px;line-height:18px}
 #tsheet #tpContact{bottom:calc(79 * var(--u) - 4px);height:54px}
@@ -914,8 +914,8 @@ async function buildRead() { /* the pages as they will print: drawn from the sam
   const res = await exportPdf(true); if (view !== 'read') return; if (!res) { setView('script'); return; }
   const NS = 'http://www.w3.org/2000/svg', fam = f => /courierprime/i.test(f) ? "'Courier Prime','Courier New',monospace" : /helvetica/i.test(f) ? 'Helvetica,Arial,sans-serif' : "'Courier New',Courier,monospace"; box.textContent = '';
   for (let pg = 0; pg < res.pages; pg++) {
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '66 0 ' + (res.W - 96) + ' ' + res.H); /* crop the empty side margins so the text is as big as it can be */ svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
-    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('x', 66); bg.setAttribute('width', res.W - 96); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '40 0 ' + (res.W - 80) + ' ' + res.H); /* crop the empty side margins so the text is as big as it can be */ svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
+    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('x', 40); bg.setAttribute('width', res.W - 80); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
     res.ops.filter(o => o.pg === pg).forEach(o => {
       if (o.k === 'l') { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', o.a); l.setAttribute('y1', o.b); l.setAttribute('x2', o.c); l.setAttribute('y2', o.d); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', 0.6); svg.appendChild(l); return; }
       const t = document.createElementNS(NS, 'text'); t.setAttribute('x', o.x); t.setAttribute('y', o.y); t.setAttribute('fill', 'currentColor'); t.setAttribute('font-size', o.size);
@@ -1429,7 +1429,7 @@ function drawTitlePage(pdf, FONT, W, H) { /* positions measured from a Final Dra
   let yb = y0 + (tl.length - 1) * lh + (size >= 18 ? 6 : 3);
   pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.setCharSpace(CSP);
   if (f.sub.trim()) { yb += 30; pdf.text(f.sub, cx, yb, { align: 'center' }); }
-  const yBy = Math.max(353, yb + 45 - (f.sub.trim() ? 15 : 0));
+  const yBy = f.sub.trim() ? yb + 40 : y0 + (tl.length - 1) * lh + 50; /* sits close under the title, as it does under Final Draft's own */
   if ((f.by || '').trim()) pdf.text(f.by, cx, yBy, { align: 'center' });
   if (f.author.trim()) pdf.text(f.author, cx, yBy + 24, { align: 'center' });
   const bl = [f.draft, ...f.contact.split('\n')].filter(x => x && x.trim()), yl = H - 79;
