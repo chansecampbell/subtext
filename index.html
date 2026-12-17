@@ -914,8 +914,8 @@ async function buildRead() { /* the pages as they will print: drawn from the sam
   const res = await exportPdf(true); if (view !== 'read') return; if (!res) { setView('script'); return; }
   const NS = 'http://www.w3.org/2000/svg', fam = f => /courierprime/i.test(f) ? "'Courier Prime','Courier New',monospace" : /helvetica/i.test(f) ? 'Helvetica,Arial,sans-serif' : "'Courier New',Courier,monospace"; box.textContent = '';
   for (let pg = 0; pg < res.pages; pg++) {
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '40 0 ' + (res.W - 80) + ' ' + res.H); /* crop the empty side margins so the text is as big as it can be */ svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
-    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('x', 40); bg.setAttribute('width', res.W - 80); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '48 0 ' + (res.W - 48) + ' ' + res.H); /* crop the empty side margins so the text is as big as it can be */ svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
+    const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('x', 48); bg.setAttribute('width', res.W - 48); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
     res.ops.filter(o => o.pg === pg).forEach(o => {
       if (o.k === 'l') { const l = document.createElementNS(NS, 'line'); l.setAttribute('x1', o.a); l.setAttribute('y1', o.b); l.setAttribute('x2', o.c); l.setAttribute('y2', o.d); l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', 0.6); svg.appendChild(l); return; }
       const t = document.createElementNS(NS, 'text'); t.setAttribute('x', o.x); t.setAttribute('y', o.y); t.setAttribute('fill', 'currentColor'); t.setAttribute('font-size', o.size);
@@ -1433,7 +1433,7 @@ function drawTitlePage(pdf, FONT, W, H) { /* positions measured from a Final Dra
   if ((f.by || '').trim()) pdf.text(f.by, cx, yBy, { align: 'center' });
   if (f.author.trim()) pdf.text(f.author, cx, yBy + 24, { align: 'center' });
   const bl = [f.draft, ...f.contact.split('\n')].filter(x => x && x.trim()), yl = H - 79;
-  bl.forEach((t, i) => pdf.text(t, 72, yl - (bl.length - 1 - i) * 12));
+  bl.forEach((t, i) => pdf.text(t, 72, yl - (bl.length - 1 - i) * 12)); /* where Final Draft puts it */
   return true;
 }
 function recorder(raw, R) { /* wraps the PDF so the same drawing can also fill the reading view */
