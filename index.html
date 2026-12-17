@@ -814,12 +814,15 @@ const ptxt = el => kidsOf(el, 'Text').map(t => t.textContent).join('');
 function mapTP() {
   TP.map = {}; const c = TP.content; if (!c) return;
   const ps = kidsOf(c, 'Paragraph').map(el => ({ el, al: el.getAttribute('Alignment') || 'Left', tx: ptxt(el) })).filter(q => q.tx.trim());
-  const cen = ps.filter(q => /center/i.test(q.al)), left = ps.filter(q => !/center/i.test(q.al)), m = TP.map;
+  const cen = ps.filter(q => /center/i.test(q.al)); let left = ps.filter(q => !/center/i.test(q.al)); const m = TP.map;
   if (cen.length) {
     m.title = cen[0]; const rest = cen.slice(1), bi = rest.findIndex(q => /^\s*(written|screenplay|teleplay|story|a (film|screenplay|story)|by\b)/i.test(q.tx));
     if (bi >= 0) { m.by = rest[bi]; if (bi > 0) m.sub = rest[0]; if (rest[bi + 1]) m.author = rest[bi + 1]; }
     else if (rest.length === 1) m.author = rest[0]; else if (rest.length > 1) { m.sub = rest[0]; m.author = rest[1]; }
   }
+  { const seen = new Set(), dups = []; /* an earlier build could write the draft and contact lines a second time: keep the first of each, drop repeats */
+    left = left.filter(q => { const k = q.tx.trim().toLowerCase().replace(/\s+/g, ' '), key = /^\[?\s*draft\b/.test(k) ? '#draft' : k; if (seen.has(key)) { dups.push(q); return false; } seen.add(key); return true; });
+    dups.forEach(q => q.el.parentNode && q.el.parentNode.removeChild(q.el)); if (dups.length) TP.fixed = true; }
   if (left.length) { m.draft = left[0]; m.contact = left.slice(1); }
 }
 const normBy = v => /^\s*(written|screenplay|teleplay|story|created|directed)\s+by\s*$/i.test(v) ? v.trim().charAt(0).toUpperCase() + v.trim().slice(1).toLowerCase() : v;
@@ -830,7 +833,7 @@ function readTP() {
   const t = m.title && kidsOf(m.title.el, 'Text')[0];
   TP.font = ''; TP.size = 0; TP.ul = true; /* custom title fonts and sizes are ignored: titles always show in the standard bold capitals */
 }
-function parseTP() { TP.content = doc.querySelector('FinalDraft > TitlePage > Content'); TP.dirty = false; mapTP(); readTP(); }
+function parseTP() { TP.content = doc.querySelector('FinalDraft > TitlePage > Content'); TP.dirty = false; TP.fixed = false; mapTP(); readTP(); if (TP.fixed) TP.dirty = true; }
 function mkP(al, tx, style) {
   const ns = doc.documentElement.namespaceURI, p = doc.createElementNS(ns, 'Paragraph');
   const at = { Alignment: al, FirstIndent: '0.00', Leading: 'Regular', LeftIndent: '1.00', RightIndent: '7.50', SpaceBefore: '0', Spacing: '1', StartsNewPage: 'No' };
@@ -880,7 +883,7 @@ const baseOff = (fs, lh) => baseRatio() * fs - (1.2 * fs - lh) / 2; /* where the
 function layoutTP() { /* the editing sheet only borrows the page's proportions; the Preview shows the exact printed layout */
   const sh = $('tsheet'), [W, H] = PAGE[SIZE]; sh.style.setProperty('--pw', W); sh.style.setProperty('--ph', H);
   ['title', 'sub', 'by', 'author'].forEach(k => { const e = tpIn[k]; if (e.tagName === 'TEXTAREA') { e.style.height = 'auto'; e.style.height = Math.max(24, e.scrollHeight) + 'px'; } });
-  const c = tpIn.contact; c.style.height = 'auto'; c.style.height = Math.min(Math.max(18, c.scrollHeight), 54) + 'px';
+  const c = tpIn.contact; c.style.height = 'auto'; const ch = Math.min(Math.max(18, c.scrollHeight), 72); c.style.height = ch + 'px'; tpIn.draft.style.bottom = 'calc(79 * var(--u) + ' + (ch + 2) + 'px)';
 }
 function fillTP() {
   TPF.forEach(k => { tpIn[k].value = TP.f[k]; });
