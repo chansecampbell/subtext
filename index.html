@@ -7,13 +7,13 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="claude:search" content="A screenplay editor that opens and saves Final Draft .fdx files in the browser. It has screenplay element buttons, Final Draft style shortcuts, character autocomplete and optional Google Drive save. Built for phones, similar to Fade In or Final Draft.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--paper:#fff;--ink:#000;--mute:#6f6f6f;--accent:#000;--onacc:#fff;--bar:#f3f3f1;--line:#dcdcd8;--warm:#f0a81c;--cl:36.7%;--dl:16.7%;--dr:25%;--pl:26.7%;--pr:33.3%;
+:root{--bg:#fff;--paper:#fff;--ink:#000;--mute:#6f6f6f;--accent:#000;--onacc:#fff;--bar:#f3f3f1;--line:#dcdcd8;--warm:#f0a81c;--desk:#fbfbfa;--cl:36.7%;--dl:16.7%;--dr:25%;--pl:26.7%;--pr:33.3%;
   --ui:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;--serif:'Newsreader',Georgia,'Times New Roman',serif;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-:root[data-theme="dark"]{--bg:#000;--paper:#0b0b0b;--ink:#fff;--mute:#9b9b9b;--accent:#fff;--onacc:#000;--bar:#161616;--line:#2b2b2b}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--paper:#0b0b0b;--ink:#fff;--mute:#9b9b9b;--accent:#fff;--onacc:#000;--bar:#161616;--line:#2b2b2b}}
+:root[data-theme="dark"]{--bg:#000;--paper:#0b0b0b;--ink:#fff;--mute:#9b9b9b;--accent:#fff;--onacc:#000;--bar:#161616;--line:#2b2b2b;--desk:#101010}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--paper:#0b0b0b;--ink:#fff;--mute:#9b9b9b;--accent:#fff;--onacc:#000;--bar:#161616;--line:#2b2b2b;--desk:#101010}}
 @media(max-width:520px){:root{--cl:30%;--dl:10%;--dr:12%;--pl:20%;--pr:24%}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -26,20 +26,21 @@ button:focus-visible,#ai:focus-visible{outline:2px solid var(--ink);outline-offs
 .ic{width:38px;height:38px;min-height:0;padding:0;border:0;display:grid;place-items:center}
 .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px 6px;background:var(--paper);border-bottom:1px solid var(--line)}
-#tab{display:flex;align-items:center;gap:2px;flex:1;min-width:0;border-radius:14px;padding:2px 2px 2px 4px}
-#tab.open{background:var(--bar);border:1px solid var(--line);padding:2px 2px 2px 12px}
-#tab .ic{width:32px;height:32px;flex:none}
-#title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 18px/1.2 var(--serif);letter-spacing:-.01em}
-#meta{flex-basis:100%;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);padding:0 4px}
-#status{white-space:nowrap}
-.tick{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:5px;fill:none;stroke:var(--warm);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s ease forwards}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+#hl{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#mw{position:relative}
+#mw .ic{color:var(--ink)}
+#mw .ic circle{fill:currentColor;stroke:none}
+#tab{display:flex;align-items:center;gap:0;min-width:0}
+#tab .ic{width:30px;height:30px;flex:none;color:var(--mute)}
+#title{flex:0 1 auto;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;word-break:break-word;font:700 18px/1.2 var(--serif);letter-spacing:-.01em}
+#meta{display:flex;align-items:center;gap:14px;min-width:0;font-size:12.5px;color:var(--mute)}
+#pgs{flex:none}
+#status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tick{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:6px;fill:none;stroke:var(--warm);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-#sv{display:flex;position:relative}
-#sv .pri{border-radius:999px 0 0 999px;padding:7px 14px 7px 18px}
-#sv #bMore{border-radius:0 999px 999px 0;padding:7px 10px 7px 8px;box-shadow:inset 1px 0 0 rgba(128,128,128,.55)}
-#bMore svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#menu{position:absolute;right:0;top:calc(100% + 8px);z-index:15;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:190px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+#sv .pri{padding:8px 22px}
+#menu{position:absolute;right:0;top:calc(100% + 6px);z-index:15;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:190px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
 #menu button{width:100%;text-align:left;border:0;border-radius:10px;padding:10px 12px}
 #menu button:hover{background:var(--bar)}
 #ver{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--bar);border-bottom:1px solid var(--line);font-size:13px}
@@ -47,8 +48,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px 6
 #ver button{min-height:30px;padding:3px 12px;font-size:13px}
 
 main{flex:1;overflow-y:auto;background:var(--paper);padding:14px 8px 24px;scroll-padding-bottom:80px}
-main.desk{background:var(--bar)}
-#page{max-width:680px;margin:0 auto;background:var(--paper);padding:20px 16px 40vh;border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 28px rgba(0,0,0,.06);font-family:'Courier Prime','Courier New',monospace;font-size:15px;line-height:1.35;min-height:100%;outline:none}
+main.desk{background:var(--desk)}
+#page{max-width:680px;margin:0 auto;background:var(--paper);padding:20px 16px 40vh;border:1px solid var(--line);border-radius:6px;font-family:'Courier Prime','Courier New',monospace;font-size:15px;line-height:1.35;min-height:100%;outline:none}
 @media(max-width:520px){#page{font-size:14px;padding:16px 12px 40vh}}
 #page.turn{animation:turn .6s ease}
 @keyframes turn{from{opacity:0;transform:translateY(18px) rotate(-.8deg)}to{opacity:1;transform:none}}
@@ -100,24 +101,51 @@ main.desk{background:var(--bar)}
 #eSample{border:0;color:var(--mute);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;min-height:44px}
 #note{margin:16px 0 0;font-size:13px;color:var(--mute)}
 #bar.topmode #types{bottom:auto;top:calc(100% + 8px)}
-.ping{position:fixed;z-index:30;width:24px;height:24px;pointer-events:none;opacity:0}
-.ping svg{width:24px;height:24px;overflow:visible}
-.ping circle{fill:var(--warm);opacity:.28}
-.ping path{fill:none;stroke:#e39a0d;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
-.ping.go{animation:pingfade 1.3s ease forwards}
-.ping.go path{animation:draw .45s .1s ease forwards}
-@keyframes pingfade{0%{opacity:0;transform:translateY(4px) scale(.7)}18%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+header{display:block;padding:10px 12px 8px}
+#hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px}
+#hr{display:flex;align-items:center;gap:6px;justify-self:end}
+#bClose{justify-self:start;display:inline-flex;align-items:center;gap:2px;border:0;background:transparent;color:var(--ink);padding:0 6px 0 0;min-height:44px;min-width:36px;font-size:14px}
+#bClose svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bClose span{display:none}
+@media(min-width:480px){#bClose span{display:inline}}
+#meta2{display:flex;align-items:center;gap:10px;min-width:0;font-size:12.5px;color:var(--mute);justify-content:flex-end}
+#meta2 #status{font-size:12.5px;margin:0;min-width:0}
+#hl{min-width:0;text-align:center}
+#title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;word-break:break-word;font:700 16px/1.2 var(--serif)}
+#status{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#status:empty{display:none}
+#hrow2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
+#seg{display:inline-flex;background:var(--bar);border-radius:999px;padding:3px}
+#seg button{border:0;background:transparent;min-height:30px;padding:3px 14px;font-size:13px}
+#seg button.on{background:var(--accent);color:var(--onacc)}
+#pgs{font-size:12.5px;color:var(--mute);white-space:nowrap}
+#tpv{max-width:680px;margin:0 auto}
+#tsheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;min-height:calc(var(--vh,100vh) - 200px);padding:18% 7% 6%;display:flex;flex-direction:column;font-family:'Courier Prime','Courier New',monospace;font-size:15px}
+#tsheet input,#tsheet textarea{width:100%;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--ink);font:inherit;text-align:center;padding:6px 0;outline:none;border-radius:0;resize:none;overflow:hidden;display:block}
+#tsheet input:focus,#tsheet textarea:focus{border-bottom-color:var(--ink)}
+#tsheet ::placeholder{color:var(--mute);opacity:.7}
+#tpTitle{font-size:26px;line-height:1.25;margin-bottom:8px}
+#tpSub{margin-bottom:22px}
+#tpBy{margin-bottom:6px}
+.tpsp{flex:1;min-height:48px}
+#tsheet #tpDraft,#tsheet #tpContact{text-align:left;font-size:13px}
+#tpnote{text-align:center;color:var(--mute);font:12.5px var(--ui);margin:12px 0 0}
 .hide{display:none!important}
-@media(prefers-reduced-motion:reduce){.ping{display:none}.tick{animation:none;stroke-dashoffset:0}#page.turn{animation:none}}
+@media(prefers-reduced-motion:reduce){.tick{animation:none;stroke-dashoffset:0}#page.turn{animation:none}}
 </style>
 </head>
 <body>
-<header>
-  <div id="tab"><div id="title">subtext</div><button id="bClose" class="ic hide" aria-label="Close file"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <button id="bSet" class="ic" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.3"/><circle cx="8" cy="17" r="2.3"/></svg></button>
-  <button id="bOpen" class="hide">Open</button>
-  <div id="sv" class="hide"><button id="bSave" class="pri">Save</button><button id="bMore" class="pri" aria-label="More save options"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div id="menu" class="hide"><button id="mNew">Start new draft</button><button id="mPdf">Save as PDF</button></div></div>
-  <div id="meta"><span id="pgs"></span><span id="status"></span></div>
+<header class="hide">
+  <div id="hrow">
+    <button id="bClose" aria-label="Back to files"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Files</span></button>
+    <div id="hl"><div id="title">subtext</div></div>
+    <div id="hr">
+      <button id="bOpen" class="hide">Open</button>
+      <div id="sv" class="hide"><button id="bSave" class="pri">Save</button></div>
+      <div id="mw"><button id="bMenu" class="ic" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button><div id="menu" class="hide"><button id="mNew">Start new draft</button><button id="mPdf">Download PDF</button><button id="mSet">Settings</button></div></div>
+    </div>
+  </div>
+  <div id="hrow2" class="hide"><div id="seg"><button id="vTitle">Title page</button><button id="vScript" class="on">Script</button></div><div id="meta2"><span id="pgs"></span><span id="status"></span></div></div>
 </header>
 <div id="ver" class="hide"><span id="vt"></span><button id="vo" class="hide">Open today's version</button><button id="vx" aria-label="Dismiss">&#10005;</button></div>
 <main>
@@ -156,6 +184,18 @@ main.desk{background:var(--bar)}
     <p id="note"></p>
   </div>
   <div id="page" class="hide" contenteditable="true" spellcheck="true"></div>
+  <div id="tpv" class="hide">
+    <div id="tsheet">
+      <textarea id="tpTitle" rows="1" maxlength="80" placeholder="Title" aria-label="Title"></textarea>
+      <input id="tpSub" maxlength="60" placeholder="Subtitle (optional)" aria-label="Subtitle">
+      <input id="tpBy" maxlength="40" placeholder="Written by" aria-label="Credit line">
+      <input id="tpAuthor" maxlength="60" placeholder="Author" aria-label="Author">
+      <div class="tpsp"></div>
+      <input id="tpDraft" maxlength="60" placeholder="[Draft 1] 01/01/26" aria-label="Draft and date">
+      <textarea id="tpContact" rows="2" maxlength="120" placeholder="Contact details" aria-label="Contact details"></textarea>
+    </div>
+    <p id="tpnote">One page only. These lines are saved into your file's title page.</p>
+  </div>
 </main>
 <div id="bar" class="hide">
   <div id="sugg"></div>
@@ -166,9 +206,8 @@ main.desk{background:var(--bar)}
     <button id="bTab" aria-label="Next element (Tab)">Tab</button>
   </div>
 </div>
-<div id="set" class="hide"><div class="box"><p>Settings</p><label style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">Page size <select id="psz"><option value="58">A4</option><option value="55">Letter</option></select></label><label style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">Show a small tick at the cursor when saved <input type="checkbox" id="pingOn" checked></label><div class="row"><button id="sDone" class="pri">Done</button></div></div></div>
+<div id="set" class="hide"><div class="box"><p>Settings</p><label style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">Page size <select id="psz"><option value="letter">US Letter</option><option value="a4">A4</option></select></label><div class="row"><button id="sDone" class="pri">Done</button></div></div></div>
 <div id="ask" class="hide"><div class="box"><p id="aq"></p><input id="ai" class="hide" inputmode="numeric"><div class="row" id="ab"></div></div></div>
-<div id="ping" class="ping" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.6C8.2 13.8 9.2 15 10.2 16.6C12.2 12.4 14.6 9.2 17.4 7"/></svg></div>
 <div id="dlg" class="hide"><div class="box"><p>You have unsaved changes.</p><div class="row"><button id="dSave" class="pri">Save</button><button id="dDisc">Discard changes</button><button id="dKeep">Keep editing</button></div></div></div>
 <input type="file" id="file" accept=".fdx,text/xml,application/xml,application/octet-stream" class="hide">
 
@@ -180,8 +219,8 @@ const TYPES = ['Scene Heading','Action','Character','Parenthetical','Dialogue','
 const LABEL = {'Scene Heading':'Scene','Action':'Action','Character':'Char','Parenthetical':'Paren','Dialogue':'Dialog','Transition':'Trans'};
 const NEXT = {'Scene Heading':'Action','Action':'Action','Character':'Dialogue','Parenthetical':'Dialogue','Dialogue':'Action','Transition':'Scene Heading'};
 const TAB = {'Scene Heading':'Action','Action':'Character','Character':'Parenthetical','Parenthetical':'Dialogue','Dialogue':'Parenthetical','Transition':'Scene Heading'};
-let LINES = 58; try { LINES = +localStorage.getItem('lines') || 58; } catch (e) {}
-let PING = true; try { PING = localStorage.getItem('ping') !== '0'; } catch (e) {}
+let SIZE = 'letter'; try { SIZE = localStorage.getItem('size') === 'a4' ? 'a4' : 'letter'; } catch (e) {}
+let LINES = SIZE === 'a4' ? 58 : 54;
 const CAPS = new Set(['Scene Heading','Character','Transition']);
 const API = 'https://www.googleapis.com/drive/v3';
 const $ = id => document.getElementById(id);
@@ -214,8 +253,8 @@ function loadText(text, fname) {
   if (!items.length) items.push({ node: null, type: 'Scene Heading', runs: [], text: '', align: '', dirty: true });
   if (!(history.state && history.state.e)) history.pushState({ e: 1 }, '');
   $('empty').classList.add('hide'); page.classList.remove('hide'); $('bar').classList.remove('hide'); place();
-  $('sv').classList.remove('hide'); $('bClose').classList.remove('hide'); $('tab').classList.add('open'); document.querySelector('main').classList.add('desk');
-  $('title').textContent = fname; render(); status('Opened'); return true;
+  $('sv').classList.remove('hide'); document.querySelector('header').classList.remove('hide'); $('hrow2').classList.remove('hide'); document.querySelector('main').classList.add('desk'); parseTP(); setView('script');
+  $('title').textContent = fname.replace(/\.fdx$/i, ''); render(); status('Opened'); return true;
 }
 
 /* ---------- render ---------- */
@@ -296,7 +335,7 @@ function caret(el) {
 function idx(el) { const p = el.closest('.p'); return p ? +p.dataset.i : -1; }
 
 /* ---------- estimated pagination (configurable lines per page, Final Draft style widths) ---------- */
-const WID = { 'Character': 35, 'Parenthetical': 25, 'Dialogue': 35 }, SPC = { 'Scene Heading': 2, 'Action': 1, 'Character': 1, 'Transition': 1 };
+const WID = { 'Character': 36, 'Parenthetical': 26, 'Dialogue': 36 }, FULL = 63, SPC = { 'Scene Heading': 2, 'Action': 1, 'Character': 1, 'Transition': 1 };
 function lines(t, w) {
   if (!t) return 1; let n = 0;
   for (const seg of t.split('\n')) { let len = 0, l = 1; for (const wd of seg.split(' ')) { if (!len) len = wd.length; else if (len + 1 + wd.length <= w) len += 1 + wd.length; else { l++; len = wd.length; } } n += l; }
@@ -306,9 +345,9 @@ function paginate() {
   const starts = [], pgOf = []; let used = 0, pg = 1;
   items.forEach((it, i) => {
     let h, sp; if (it.ro) { h = Math.max(2, Math.ceil(it.node.textContent.replace(/\s+/g, ' ').trim().length / 35)); sp = 1; }
-    else { h = lines(it.text, WID[it.type] || 60); sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1); }
+    else { h = lines(it.text, WID[it.type] || FULL); sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1); }
     const add = h + (used ? sp : 0), nx = items[i + 1];
-    const need = add + (it.type === 'Character' && nx && !nx.ro ? Math.min(2, lines(nx.text, WID[nx.type] || 60)) : 0);
+    const need = add + (it.type === 'Character' && nx && !nx.ro ? Math.min(2, lines(nx.text, WID[nx.type] || FULL)) : 0);
     if (used > 0 && used + need > LINES) { pg++; starts.push(i); used = h; } else used += add;
     pgOf[i] = pg;
   });
@@ -319,7 +358,7 @@ function marks() {
   pc.starts.forEach((i, k) => { const m = document.createElement('div'); m.className = 'pg'; m.contentEditable = 'false'; m.dataset.n = (k + 2) + '.'; page.insertBefore(m, els[i]); });
   pgInfo();
 }
-function pgInfo() { $('pgs').textContent = doc ? 'Page ' + (pc.pgOf[cur] || 1) + (pc.total > 1 ? ' of about ' + pc.total : ' of 1') : ''; $('pgs').title = 'Page count is an estimate; Final Draft may differ slightly'; }
+function pgInfo() { $('pgs').textContent = doc && view === 'script' ? 'Page ' + (pc.pgOf[cur] || 1) + ' of ' + pc.total : ''; $('pgs').title = 'Estimated: Final Draft may count slightly differently'; }
 
 /* ---------- editing (one editable page, so selections can span blocks) ---------- */
 const blk = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.closest ? e.closest('.p') : null; };
@@ -473,12 +512,105 @@ $('types').addEventListener('click', e => { if (e.target.dataset.t) setType(e.ta
 $('fmt').addEventListener('pointerdown', e => e.preventDefault());
 $('fmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { document.execCommand(b.dataset.f); fmtState(); } });
 
+/* ---------- title page ---------- */
+const TPF = ['title', 'sub', 'by', 'author', 'draft', 'contact'];
+let TP = { content: null, map: {}, f: { title: '', sub: '', by: '', author: '', draft: '', contact: '' }, font: '', size: 0, ul: false, dirty: false }, view = 'script';
+const kidsOf = (n, t) => Array.from(n.children).filter(x => x.tagName === t);
+const ptxt = el => kidsOf(el, 'Text').map(t => t.textContent).join('');
+function mapTP() {
+  TP.map = {}; const c = TP.content; if (!c) return;
+  const ps = kidsOf(c, 'Paragraph').map(el => ({ el, al: el.getAttribute('Alignment') || 'Left', tx: ptxt(el) })).filter(q => q.tx.trim());
+  const cen = ps.filter(q => /center/i.test(q.al)), left = ps.filter(q => /left/i.test(q.al)), m = TP.map;
+  if (cen.length) {
+    m.title = cen[0]; const rest = cen.slice(1), bi = rest.findIndex(q => /^\s*(written|screenplay|teleplay|story|a (film|screenplay|story)|by\b)/i.test(q.tx));
+    if (bi >= 0) { m.by = rest[bi]; if (bi > 0) m.sub = rest[0]; if (rest[bi + 1]) m.author = rest[bi + 1]; }
+    else if (rest.length === 1) m.author = rest[0]; else if (rest.length > 1) { m.sub = rest[0]; m.author = rest[1]; }
+  }
+  if (left.length) { m.draft = left[0]; m.contact = left.slice(1); }
+}
+function readTP() {
+  const m = TP.map, g = k => m[k] ? m[k].tx : '';
+  TP.f = { title: g('title'), sub: g('sub'), by: g('by'), author: g('author'), draft: g('draft'), contact: (m.contact || []).map(q => q.tx).join('\n') };
+  const t = m.title && kidsOf(m.title.el, 'Text')[0];
+  TP.font = t ? (t.getAttribute('Font') || '') : ''; TP.size = t ? parseFloat(t.getAttribute('Size')) || 0 : 0; TP.ul = !!(t && /underline/i.test(t.getAttribute('Style') || ''));
+}
+function parseTP() { TP.content = doc.querySelector('FinalDraft > TitlePage > Content'); TP.dirty = false; mapTP(); readTP(); }
+function mkP(al, tx, style) {
+  const ns = doc.documentElement.namespaceURI, p = doc.createElementNS(ns, 'Paragraph');
+  const at = { Alignment: al, FirstIndent: '0.00', Leading: 'Regular', LeftIndent: '1.00', RightIndent: '7.50', SpaceBefore: '0', Spacing: '1', StartsNewPage: 'No' };
+  for (const k in at) p.setAttribute(k, at[k]);
+  const t = doc.createElementNS(ns, 'Text'); if (style) t.setAttribute('Style', style); t.textContent = tx; p.appendChild(t); return p;
+}
+function genTP() { /* a fresh one-page title page, laid out like Final Draft's: centred block, contact lines at the bottom left */
+  const f = TP.f, ns = doc.documentElement.namespaceURI; let tp = doc.querySelector('FinalDraft > TitlePage');
+  if (!tp) { tp = doc.createElementNS(ns, 'TitlePage'); doc.documentElement.appendChild(tp); }
+  let c = kidsOf(tp, 'Content')[0]; if (!c) { c = doc.createElementNS(ns, 'Content'); tp.appendChild(c); }
+  while (c.firstChild) c.removeChild(c.firstChild);
+  const add = (al, tx, st) => c.appendChild(mkP(al, tx, st)), bottom = [f.draft, ...f.contact.split('\n')].filter(x => x && x.trim());
+  for (let i = 0; i < 17; i++) add('Center', '');
+  add('Center', f.title, 'Underline');
+  if (f.sub.trim()) { add('Center', f.sub); add('Center', ''); } else { add('Center', ''); add('Center', ''); }
+  add('Center', f.by || 'Written by'); add('Center', ''); add('Center', f.author);
+  for (let i = 0; i < Math.max(1, 53 - 23 - bottom.length); i++) add('Center', '');
+  bottom.forEach(x => add('Left', x)); TP.content = c;
+}
+function setP(q, tx) { const ts = kidsOf(q.el, 'Text'), keep = ts[0]; ts.forEach(x => x.remove()); const t = keep ? keep.cloneNode(false) : doc.createElementNS(doc.documentElement.namespaceURI, 'Text'); t.textContent = tx; q.el.appendChild(t); q.tx = tx; }
+const isBlank = el => el && el.tagName === 'Paragraph' && !ptxt(el).trim();
+function dropBlank(el, dir) { for (let n = dir > 0 ? el.nextElementSibling : el.previousElementSibling; n; n = dir > 0 ? n.nextElementSibling : n.previousElementSibling) if (isBlank(n)) { n.remove(); return; } }
+function putAfter(ref, key, al, tx) { const q = mkP(al, tx); ref.after(q); dropBlank(q, 1); TP.map[key] = { el: q, al, tx }; }
+function applyTP() { /* edits the existing paragraphs in place, so fonts and spacing from Final Draft survive */
+  const f = TP.f, m = TP.map; TP.dirty = false;
+  if (!TP.content || !m.title) { genTP(); mapTP(); readTP(); return; }
+  setP(m.title, f.title);
+  if (m.sub) { if (f.sub.trim()) setP(m.sub, f.sub); else { m.sub.el.after(mkP('Center', '')); m.sub.el.remove(); delete m.sub; } }
+  else if (f.sub.trim()) putAfter(m.title.el, 'sub', 'Center', f.sub);
+  if (m.by) setP(m.by, f.by); else if (f.by.trim()) putAfter((m.sub || m.title).el, 'by', 'Center', f.by);
+  if (m.author) setP(m.author, f.author); else if (f.author.trim()) putAfter((m.by || m.sub || m.title).el, 'author', 'Center', f.author);
+  if (m.draft) setP(m.draft, f.draft); else if (f.draft.trim()) { const q = mkP('Left', f.draft); TP.content.appendChild(q); dropBlank(q, -1); m.draft = { el: q, al: 'Left', tx: f.draft }; }
+  const lines = f.contact.split('\n').filter(x => x.trim()).slice(0, 3), ex = m.contact || [];
+  lines.forEach((t, i) => {
+    if (ex[i]) setP(ex[i], t);
+    else { const last = ex.length ? ex[ex.length - 1].el : (m.draft ? m.draft.el : TP.content.lastElementChild), q = mkP('Left', t); last.after(q); dropBlank(q, -1); ex.push({ el: q, al: 'Left', tx: t }); }
+  });
+  for (let i = lines.length; i < ex.length; i++) { ex[i].el.after(mkP('Center', '')); ex[i].el.remove(); }
+  m.contact = ex.slice(0, lines.length);
+}
+const tpIn = {}; TPF.forEach(k => tpIn[k] = $({ title: 'tpTitle', sub: 'tpSub', by: 'tpBy', author: 'tpAuthor', draft: 'tpDraft', contact: 'tpContact' }[k]));
+function fitTA(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function fillTP() {
+  TPF.forEach(k => { tpIn[k].value = TP.f[k]; });
+  const t = tpIn.title, alt = TP.font && !/courier/i.test(TP.font);
+  t.style.fontFamily = alt ? "Futura, Jost, 'Century Gothic', sans-serif" : ''; t.style.fontSize = alt ? Math.min(30, (TP.size || 24) * 1.05) + 'px' : ''; t.style.textDecoration = TP.ul ? 'underline' : 'none';
+  fitTA(t); fitTA(tpIn.contact);
+}
+TPF.forEach(k => {
+  const el = tpIn[k];
+  el.addEventListener('input', () => {
+    let v = el.value; if (k === 'title') v = v.replace(/\n/g, ' '); if (k === 'contact') v = v.split('\n').slice(0, 3).join('\n');
+    if (v !== el.value) el.value = v; TP.f[k] = v; TP.dirty = true; if (el.tagName === 'TEXTAREA') fitTA(el); touch();
+  });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && k !== 'contact') { e.preventDefault(); const n = tpIn[TPF[TPF.indexOf(k) + 1]]; if (n) n.focus(); } });
+});
+function setView(v) {
+  view = v; const t = v === 'title';
+  page.classList.toggle('hide', t || !doc); $('tpv').classList.toggle('hide', !t); $('bar').classList.toggle('hide', t || !doc);
+  $('vTitle').classList.toggle('on', t); $('vScript').classList.toggle('on', !t);
+  if (t) fillTP(); pgInfo();
+}
+$('vTitle').onclick = () => { if (doc) setView('title'); }; $('vScript').onclick = () => { if (doc) setView('script'); };
+function bumpDraft(n) { /* new draft: update the number and today's date in the draft line */
+  const d = TP.f.draft; if (!d.trim()) return;
+  const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0'), yyyy = String(now.getFullYear());
+  const nd = d.replace(/(draft\s*)\d+/i, '$1' + n).replace(/\b(\d{1,2})([\/.\-])(\d{1,2})\2(\d{2,4})\b/, (m0, a, sep, b, y) => dd + sep + mm + sep + (y.length === 2 ? yyyy.slice(2) : yyyy));
+  if (nd !== d) { TP.f.draft = nd; TP.dirty = true; if (view === 'title') fillTP(); }
+}
+
 /* ---------- close / unsaved-changes guard ---------- */
 const hideDlg = () => $('dlg').classList.add('hide');
 function closeFile() {
   doc = null; items = []; drive = null; dirty = false; clearTimeout(timer); els = [];
   page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide'); $('ver').classList.add('hide');
-  ['sv', 'bOpen', 'bClose'].forEach(k => $(k).classList.add('hide')); $('tab').classList.remove('open'); document.querySelector('main').classList.remove('desk');
+  ['sv', 'bOpen'].forEach(k => $(k).classList.add('hide')); document.querySelector('header').classList.add('hide'); $('hrow2').classList.add('hide'); $('tpv').classList.add('hide'); view = 'script'; document.querySelector('main').classList.remove('desk');
   $('title').textContent = 'subtext'; $('sugg').textContent = ''; $('pgs').textContent = ''; status(''); pgInfo();
 }
 function guard(next) {
@@ -489,9 +621,8 @@ function guard(next) {
   $('dKeep').onclick = hideDlg;
 }
 $('bClose').onclick = () => guard(closeFile);
-$('bSet').onclick = () => $('set').classList.remove('hide'); $('sDone').onclick = () => $('set').classList.add('hide');
-$('pingOn').checked = PING; $('pingOn').onchange = () => { PING = $('pingOn').checked; try { localStorage.setItem('ping', PING ? '1' : '0'); } catch (e) {} };
-$('psz').value = LINES; $('psz').onchange = () => { LINES = +$('psz').value; try { localStorage.setItem('lines', LINES); } catch (e) {} marks(); };
+$('mSet').onclick = () => { $('menu').classList.add('hide'); $('set').classList.remove('hide'); }; $('sDone').onclick = () => $('set').classList.add('hide');
+$('psz').value = SIZE; $('psz').onchange = () => { SIZE = $('psz').value; LINES = SIZE === 'a4' ? 58 : 54; try { localStorage.setItem('size', SIZE); } catch (e) {} marks(); };
 addEventListener('popstate', () => { if (!doc) return; if (dirty) { history.pushState({ e: 1 }, ''); guard(closeFile); } else closeFile(); });
 
 /* character name suggestions */
@@ -510,6 +641,7 @@ function suggest() {
 
 /* ---------- save ---------- */
 function build() {
+  if (TP.dirty) applyTP();
   while (content.firstChild) content.removeChild(content.firstChild);
   const ns = content.namespaceURI;
   for (const it of items) {
@@ -556,7 +688,7 @@ async function putContent(h, id, xml, mime) {
 }
 function setDrive(o) {
   const p = parseName(o.name); drive = { id: o.id, name: o.name, stem: p.stem, date: p.date, parent: o.parent || '', modified: o.modified || '', mime: mimeFor(o.mime, o.name), todayId: o.todayId || '', hold: false };
-  name = o.name; $('title').textContent = o.name; verBanner();
+  name = o.name; $('title').textContent = o.name.replace(/\.fdx$/i, ''); verBanner();
 }
 function verBanner() {
   const b = $('ver'); if (!drive || drive.date === today()) { b.classList.add('hide'); return; }
@@ -612,21 +744,12 @@ async function newDraft() {
     status('Starting draft ' + n + '…'); const h = { Authorization: 'Bearer ' + await getToken() };
     const stem = m ? drive.stem.replace(/(DRAFT\s*)\d+/i, '$1' + n) : drive.stem + ' - DRAFT ' + n, nm = fileName(stem, today(), 1);
     if ((await findByName(h, nm, drive.parent)).length) { status(nm + ' already exists'); return; }
-    const c = await copyTo(h, drive.id, nm), mt = await putContent(h, c.id, build(), mimeFor(c.mimeType, nm));
+    bumpDraft(n); const c = await copyTo(h, drive.id, nm), mt = await putContent(h, c.id, build(), mimeFor(c.mimeType, nm));
     setDrive({ id: c.id, name: nm, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); dirty = false; status('Started ' + nm); page.classList.remove('turn'); void page.offsetWidth; page.classList.add('turn'); setTimeout(() => page.classList.remove('turn'), 800);
   } catch (err) { status('Could not start the new draft'); }
 }
-function savePing() {
-  if (!PING || !doc || document.activeElement !== page || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const sel = getSelection(); if (!sel.rangeCount) return;
-  let r = sel.getRangeAt(0).getClientRects()[0];
-  if (!r || !r.height) { const el = els[cur]; if (!el) return; r = el.getBoundingClientRect(); r = { left: r.left, top: r.top, height: r.height }; }
-  const e = $('ping'), top = document.querySelector('header').getBoundingClientRect().bottom + 4;
-  e.style.left = Math.min(innerWidth - 32, r.left + 6) + 'px'; e.style.top = Math.max(top, r.top - 26) + 'px';
-  e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
-}
 const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.6C4.2 9.8 5.2 11 6.2 12.6C8.4 8.6 11 5.6 13.6 3.4"/></svg>';
-function status(s) { const el = $('status'); el.textContent = ''; if (/^Saved/.test(s)) { el.insertAdjacentHTML('afterbegin', TICK); savePing(); } el.appendChild(document.createTextNode(s)); }
+function status(s) { const el = $('status'); el.textContent = ''; if (/^Saved/.test(s)) { el.insertAdjacentHTML('afterbegin', TICK); } el.appendChild(document.createTextNode(s)); }
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- PDF export ---------- */
@@ -636,48 +759,90 @@ function wrapChars(runs, w, up) {
   for (const r of runs) for (const ch of r.t) { if (ch === '\n') { fl(); out.push(line); line = []; } else if (ch === ' ') fl(); else word.push({ c: up ? ch.toUpperCase() : ch, s: r.s }); }
   fl(); out.push(line); return out;
 }
+async function loadFonts(pdf) { /* Courier Prime from the fonts folder next to this page; falls back to standard Courier */
+  try {
+    for (const [st, fn] of [['normal', 'CourierPrime-Regular.ttf'], ['bold', 'CourierPrime-Bold.ttf'], ['italic', 'CourierPrime-Italic.ttf'], ['bolditalic', 'CourierPrime-BoldItalic.ttf']]) {
+      const r = await fetch('fonts/' + fn); if (!r.ok) throw new Error(fn);
+      const b = new Uint8Array(await r.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      pdf.addFileToVFS(fn, btoa(bin)); pdf.addFont(fn, 'CourierPrime', st);
+    }
+    return 'CourierPrime';
+  } catch (e) { return 'courier'; }
+}
+function drawTitlePage(pdf, FONT, W, H) { /* positions measured from a Final Draft 13 title page */
+  const f = TP.f; if (!f.title.trim()) return false;
+  const cx = (72 + W - 54) / 2, alt = TP.font && !/courier/i.test(TP.font), size = TP.size || (alt ? 24 : 12), tfont = alt ? 'helvetica' : FONT;
+  pdf.setFont(tfont, 'normal'); pdf.setFontSize(size); pdf.setCharSpace(alt ? 0 : -0.2);
+  const tl = pdf.splitTextToSize(f.title, 400), y0 = size >= 18 ? 302 : 285, lh = size * 1.2;
+  tl.forEach((ln, i) => {
+    const y = y0 + i * lh, w = pdf.getTextWidth(ln); pdf.text(ln, cx, y, { align: 'center' });
+    if (TP.ul || !TP.size) pdf.line(cx - w / 2, y + (size >= 18 ? 6 : 2), cx + w / 2, y + (size >= 18 ? 6 : 2));
+  });
+  let yb = y0 + (tl.length - 1) * lh + (size >= 18 ? 6 : 3);
+  pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.setCharSpace(-0.2);
+  if (f.sub.trim()) { yb += 30; pdf.text(f.sub, cx, yb, { align: 'center' }); }
+  const yBy = Math.max(353, yb + 45 - (f.sub.trim() ? 15 : 0));
+  if ((f.by || '').trim()) pdf.text(f.by, cx, yBy, { align: 'center' });
+  if (f.author.trim()) pdf.text(f.author, cx, yBy + 24, { align: 'center' });
+  const bl = [f.draft, ...f.contact.split('\n')].filter(x => x && x.trim()), yl = H - 79;
+  bl.forEach((t, i) => pdf.text(t, 72, yl - (bl.length - 1 - i) * 12));
+  return true;
+}
 async function exportPdf() {
   if (!doc) return; $('menu').classList.add('hide'); status('Making PDF…');
   try {
     if (!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-    const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: LINES === 58 ? 'a4' : 'letter' }), W = pdf.internal.pageSize.getWidth(), L = 108, CW = 7.2, TOP = 72;
-    const IND = { 'Character': 22, 'Parenthetical': 16, 'Dialogue': 10 }, blocks = [];
+    const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: SIZE }), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), L = 108, CW = 7.0, TOP = 72, FONT = await loadFonts(pdf);
+    const BASE = { 'Character': 252, 'Parenthetical': 209, 'Dialogue': 180 }, blocks = [];
     items.forEach(it => {
       if (!it.ro) return blocks.push(it);
       Array.from(it.node.getElementsByTagName('Paragraph')).forEach(p => blocks.push({ type: p.getAttribute('Type') || 'Action', align: p.getAttribute('Alignment') || '', runs: Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })) }));
     });
+    /* Final Draft adds (CONT'D) when the same character speaks again within a scene */
+    let lastChar = '';
+    for (let k = 0; k < blocks.length; k++) {
+      const b = blocks[k];
+      if (b.type === 'Scene Heading') lastChar = '';
+      else if (b.type === 'Character') {
+        const nm = txt(b.runs).toUpperCase().replace(/\s*\(CONT['\u2019]D\)\s*$/, '').trim();
+        if (nm && nm === lastChar) blocks[k] = Object.assign({}, b, { runs: [...b.runs, { t: ' (CONT\u2019D)', s: '' }] });
+        lastChar = nm;
+      }
+    }
     const pages = [[]]; let used = 0;
     blocks.forEach(b => {
-      const ls = wrapChars(b.type === 'Dialogue' ? capRuns(b.runs) : b.runs, WID[b.type] || 60, CAPS.has(b.type));
+      const ls = wrapChars(b.type === 'Dialogue' ? capRuns(b.runs) : b.runs, WID[b.type] || FULL, CAPS.has(b.type));
       const sp = SPC[b.type] != null ? SPC[b.type] : (b.type === 'Parenthetical' || b.type === 'Dialogue' ? 0 : 1);
       const need = ls.length + (used ? sp : 0) + (b.type === 'Character' ? 2 : 0);
       if (used && used + need > LINES) { pages.push([]); used = 0; }
       const gap = used ? sp : 0; pages[pages.length - 1].push({ b, ls, row: used + gap }); used += gap + ls.length;
     });
+    const hasTP = drawTitlePage(pdf, FONT, W, H);
     pages.forEach((pg, pi) => {
-      if (pi) { pdf.addPage(); pdf.setFont('courier', 'normal'); pdf.setFontSize(12); pdf.text((pi + 1) + '.', W - 72, 48, { align: 'right' }); }
-      pdf.setFontSize(12);
+      if (pi || hasTP) pdf.addPage();
+      if (pi) { pdf.setFont(FONT, 'normal'); pdf.setFontSize(12); pdf.text((pi + 1) + '.', 522.4, 46, { align: 'right' }); }
+      pdf.setFontSize(12); pdf.setCharSpace(-0.2);
       pg.forEach(({ b, ls, row }) => ls.forEach((line, li) => {
-        const len = line.length, al = (b.align || '').toLowerCase(); let col = IND[b.type] || 0;
-        if (b.type === 'Transition' || al === 'right') col = Math.max(0, 56 - len); else if (al === 'center') col = Math.max(0, Math.floor((60 - len) / 2));
+        const len = line.length, al = (b.align || '').toLowerCase(); let x0 = BASE[b.type] || L;
+        if (b.type === 'Transition' || al === 'right') x0 = Math.max(L, W - 72 - len * CW); else if (al === 'center') x0 = Math.max(L, (L + W - 72) / 2 - len * CW / 2);
         const y = TOP + (row + li) * 12 + 9; let k = 0;
         while (k < len) {
           let e = k; const st = line[k].s; while (e < len && line[e].s === st) e++;
           const bold = st.includes('Bold') || b.type === 'Scene Heading', it2 = st.includes('Italic');
-          pdf.setFont('courier', bold ? (it2 ? 'bolditalic' : 'bold') : (it2 ? 'italic' : 'normal'));
-          const x = L + (col + k) * CW; pdf.text(line.slice(k, e).map(z => z.c).join(''), x, y);
+          pdf.setFont(FONT, bold ? (it2 ? 'bolditalic' : 'bold') : (it2 ? 'italic' : 'normal'));
+          const x = x0 + k * CW; pdf.text(line.slice(k, e).map(z => z.c).join(''), x, y);
           if (st.includes('Underline')) pdf.line(x, y + 1.5, x + (e - k) * CW, y + 1.5);
           k = e;
         }
       }));
     });
-    pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); status('PDF saved');
+    pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); status(FONT === 'courier' ? 'PDF downloaded with standard Courier' : 'PDF downloaded');
   } catch (err) { status('Could not make the PDF'); }
 }
-$('bMore').onclick = e => { e.stopPropagation(); $('mNew').classList.toggle('hide', !drive); $('menu').classList.toggle('hide'); };
+$('bMenu').onclick = e => { e.stopPropagation(); $('mNew').classList.toggle('hide', !drive); $('mPdf').classList.toggle('hide', !doc); $('menu').classList.toggle('hide'); };
 $('mNew').onclick = newDraft;
 $('mPdf').onclick = exportPdf;
-document.addEventListener('click', e => { if (!e.target.closest('#sv')) $('menu').classList.add('hide'); });
+document.addEventListener('click', e => { if (!e.target.closest('#mw')) $('menu').classList.add('hide'); });
 
 /* ---------- local files ---------- */
 $('file').addEventListener('change', async e => {
