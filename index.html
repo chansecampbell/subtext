@@ -33,7 +33,8 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--paper:#0b0b0b;--ink:#fff;--mute:#9b9b9b;--accent:#fff;--onacc:#000;--bar:#161616;--line:#2b2b2b;--desk:#101010}}
 @media(max-width:520px){:root{--cl:30%;--dl:10%;--dr:12%;--pl:20%;--pr:24%}}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+main,#readv,#tpv,#howsheet,#hbody{overscroll-behavior-y:contain}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--ui);display:flex;flex-direction:column;height:var(--vh,100%)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:10}
 svg{display:block}
@@ -1588,6 +1589,12 @@ if (CONFIG.CLIENT_ID && CONFIG.API_KEY) {
 } else {
   $('note').textContent = 'Google Drive is not set up yet. Opening from this device works now.';
   $('bOpen').onclick = () => guard(openLocal);
+}
+/* ---- no pull-to-refresh: a second line of defence for browsers that ignore overscroll-behavior ---- */
+{ let y0 = 0;
+  const canUp = el => { for (; el && el !== document.documentElement; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight && el.scrollTop > 0) return true; } return false; };
+  addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', e => { if (e.touches.length === 1 && e.touches[0].clientY > y0 + 2 && !canUp(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
 }
 /* ---- installable app ---- */
 let installEv = null;
