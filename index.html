@@ -926,7 +926,7 @@ let lastRes = null;
 function itemOfBlock(bi) { let b = 0; for (let k = 0; k < items.length; k++) { const n = items[k].ro && !items[k].dual ? items[k].node.getElementsByTagName('Paragraph').length : 1; if (bi < b + n) return k; b += n; } return Math.max(0, items.length - 1); }
 function setView(v) {
   if (view === 'script' && v !== 'script' && !page.classList.contains('hide')) { const t = topItem(); if (t != null) anchor = t; }
-  else if (view === 'read' && v !== 'read' && lastRes) { const box = $('readv'), top = document.querySelector('main').getBoundingClientRect().top + 8; let k = 0; Array.from(box.children).forEach((e, n) => { if (e.getBoundingClientRect().bottom > top && !k && n >= 0) k = -(n + 1); }); const pg = k ? -k - 1 : 0; anchor = itemOfBlock(lastRes.blockOf(pg)); }
+  else if (view === 'read' && v !== 'read' && lastRes) { const box = $('readv'), top = document.querySelector('main').getBoundingClientRect().top + 8; const kids = Array.from(box.children); let n = kids.findIndex(e => e.getBoundingClientRect().bottom > top); if (n < 0) n = 0; const r = kids[n] ? kids[n].getBoundingClientRect() : null, y = r && r.height ? Math.max(0, (top - r.top) / r.height * lastRes.H) : 0; anchor = itemOfBlock(lastRes.blockAt(n, y)); }
   view = v; const t = v === 'title', r = v === 'read';
   page.classList.toggle('hide', t || r || !doc); $('tpv').classList.toggle('hide', !t); $('readv').classList.toggle('hide', !r); $('bar').classList.toggle('hide', t || r || !doc);
   $('vTitle').classList.toggle('on', t); $('vScript').classList.toggle('on', v === 'script'); $('vRead').classList.toggle('on', r);
@@ -951,7 +951,7 @@ async function buildRead() { /* the pages as they will print: drawn from the sam
     });
     box.appendChild(svg);
   }
-  const target = box.children[Math.min(box.children.length - 1, Math.max(0, res.blockPage(bi)))]; if (target && bi) target.scrollIntoView({ block: 'start' });
+  const loc = res.locate(bi), target = box.children[Math.min(box.children.length - 1, Math.max(0, loc.pg))]; if (target && bi) { const m = document.querySelector('main'); m.scrollTop += target.getBoundingClientRect().top - m.getBoundingClientRect().top + Math.max(0, loc.y - 3) / res.H * target.getBoundingClientRect().height - 6; }
 }
 function draftBump(d, n, keep) { /* the draft line after a new draft: null when it holds text we don't recognise */
   const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0'), yyyy = String(now.getFullYear());
@@ -1546,7 +1546,7 @@ async function exportPdf(asked) {
         if (sg.more) drawLine(plain('(MORE)', 10), BASE.Character, rowY(row + sg.to - sg.from), false);
       });
     });
-    if (reading) return { ops: R.ops, W, H, pages: R.pg + 1, blockOf: svgIdx => { const k = svgIdx - (hasTP ? 1 : 0); return k <= 0 ? 0 : (pages[k] && pages[k][0] ? pages[k][0].i : 0); }, blockPage: bi => { const k = pages.findIndex(pg => pg.some(sg => sg.i >= bi)); return (k < 0 ? 0 : k) + (hasTP ? 1 : 0); } };
+    if (reading) return { ops: R.ops, W, H, pages: R.pg + 1, blockOf: svgIdx => { const k = svgIdx - (hasTP ? 1 : 0); return k <= 0 ? 0 : (pages[k] && pages[k][0] ? pages[k][0].i : 0); }, locate: bi => { for (let k = 0; k < pages.length; k++) for (const sg of pages[k]) if (sg.i >= bi) return { pg: k + (hasTP ? 1 : 0), y: TOP + sg.row * 12 }; return { pg: pages.length - 1 + (hasTP ? 1 : 0), y: TOP }; }, blockAt: (svgIdx, y) => { const k = svgIdx - (hasTP ? 1 : 0); if (k < 0 || !pages[k] || !pages[k].length) return 0; for (const sg of pages[k]) if (TOP + (sg.row + (sg.to - sg.from || 1)) * 12 > y) return sg.i; return pages[k][pages[k].length - 1].i; }, blockPage: bi => { const k = pages.findIndex(pg => pg.some(sg => sg.i >= bi)); return (k < 0 ? 0 : k) + (hasTP ? 1 : 0); } };
     pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); flash('PDF downloaded');
   } catch (err) { console.error(err); flash((reading ? 'Could not set the pages: ' : 'Could not make the PDF: ') + String(err && err.message || err).slice(0, 90)); }
 }
