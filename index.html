@@ -94,6 +94,8 @@ main.desk{background:var(--paper)}
 #fmt button.on{background:var(--onacc);color:var(--accent)}
 #pill #bTab{background:var(--onacc);color:var(--accent);min-width:104px;min-height:46px;font-size:16px;font-weight:700;line-height:1.1}
 #bTab .sub{display:block;font-size:11px;font-weight:500;opacity:.7}
+[data-s=Note]{color:var(--mute);background:rgba(128,128,128,.14);border-radius:3px}
+#fmt .nb{font:600 11px var(--ui);padding:0 7px;letter-spacing:.2px}
 #types{position:absolute;left:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 #pill #types button{width:100%;text-align:left;color:var(--ink);min-height:40px;padding:8px 12px;border-radius:10px;font-size:14px}
 #menu .sep{border-top:1px solid var(--line);border-radius:0 0 12px 12px;margin-top:4px}
@@ -349,7 +351,7 @@ header{display:block;padding:10px 12px 8px}
   <div id="pill">
     <div id="types" class="hide"></div>
     <button id="tp">Action &#9662;</button>
-    <span id="fmt"><button data-f="bold"><b>B</b></button><button data-f="italic"><i>I</i></button><button data-f="underline"><u>U</u></button></span>
+    <span id="fmt"><button data-f="bold"><b>B</b></button><button data-f="italic"><i>I</i></button><button data-f="underline"><u>U</u></button><button data-n="1" class="nb" title="Note: not printed (Ctrl+/)">Note</button></span>
     <button id="bTab" aria-label="Next element (Tab)">Tab</button>
   </div>
 </div>
@@ -417,7 +419,7 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 /* ---------- load / parse ---------- */
 function paraData(p) {
   const rs = []; Array.from(p.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
-  return { node: p, type: p.getAttribute('Type') || 'Dialogue', runs: rs, text: txt(rs) };
+  const rn = bracketNotes(rs); return { node: p, type: p.getAttribute('Type') || 'Dialogue', runs: rn, text: txt(rn) };
 }
 function parseDual(n) { /* the two speakers: everything up to the second Character is the left side */
   const L = [], R = []; let side = L, seen = 0;
@@ -447,7 +449,7 @@ function loadText(text, fname) {
     if (n.tagName === 'DualDialogue') { const d = parseDual(n); if (d) return { node: n, ro: true, dual: d, label: 'Dual dialogue' }; }
     if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName === 'DualDialogue' ? 'Dual dialogue (kept as is, not editable yet)' : n.tagName + ' (kept as is)' };
     const rs = []; Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
-    return { node: n, type: n.getAttribute('Type') || 'Action', runs: rs, text: txt(rs), align: n.getAttribute('Alignment') || '' };
+    const rn = bracketNotes(rs); return { node: n, type: n.getAttribute('Type') || 'Action', runs: rn, text: txt(rn), align: n.getAttribute('Alignment') || '' };
   });
   if (!items.length) items.push({ node: null, type: 'Scene Heading', runs: [], text: '', align: '', dirty: true });
   if (!(history.state && history.state.e)) history.pushState({ e: 1 }, '');
@@ -460,6 +462,12 @@ function loadText(text, fname) {
 const owner = new WeakMap();
 let els = [], pc = { total: 1, pgOf: [], starts: [] }, pt;
 const txt = rs => rs.map(r => r.t).join('');
+const unNote = rs => { /* what prints: notes taken out, and the double space they leave closed up */ if (!rs.some(r => r.s.split('+').includes('Note'))) return rs; const o = []; let gap = false; for (const r of rs) { if (r.s.split('+').includes('Note')) { gap = true; continue; } let t = r.t; if (gap && o.length && /\s$/.test(o[o.length - 1].t)) t = t.replace(/^ +/, ''); gap = false; if (t) o.push({ t, s: r.s }); } if (o.length) o[o.length - 1].t = o[o.length - 1].t.replace(/ +$/, ''); return o.filter(r => r.t); };
+/* In the file a note is plain text in double square brackets, [[like this]] (a slash-star block comment is read as a note too), so any other tool shows it as ordinary, clearly marked text and nothing breaks. Here it is a grey Note style. */
+const bracketNotes = rs => { if (!rs.some(r => r.t.includes('[[') || r.t.includes('/*'))) return rs; const o = []; const add = (t, s) => { if (!t) return; const l = o[o.length - 1]; if (l && l.s === s) l.t += t; else o.push({ t, s }); };
+  for (const r of rs) { const re = /\[\[([^\[\]]*)\]\]|\/\*([\s\S]*?)\*\//g; let k = 0, m; while ((m = re.exec(r.t))) { add(r.t.slice(k, m.index), r.s); const st = new Set(r.s.split('+').filter(Boolean)); st.add('Note'); add(m[1] != null ? m[1] : m[2], styleStr(st)); k = m.index + m[0].length; } add(r.t.slice(k), r.s); } return o; };
+const outNotes = rs => rs.map(r => isNote(r) ? { t: '[[' + r.t + ']]', s: styleStr(new Set(r.s.split('+').filter(x => x && x !== 'Note'))) } : r);
+const printText = it => it.ro ? it.text : txt(unNote(it.runs || []));
 const setRuns = (it, rs) => { it.runs = rs; it.text = txt(rs); it.dirty = true; };
 const ORDER = ['Bold', 'Italic', 'Underline'];
 const styleStr = st => [...ORDER.filter(x => st.has(x)), ...[...st].filter(x => !ORDER.includes(x))].join('+');
@@ -620,9 +628,9 @@ function flow(hs) { /* shared by the editor and the PDF. Keeps a scene heading w
 }
 function paginate() {
   return flow(items.map(it => {
-    if (it.dual) { const w = d => d.reduce((a, sp) => a + lines(sp.text, DW(sp.type)), 0); return { t: 'Dual', h: Math.max(w(it.dual.L), w(it.dual.R)), sp: 1 }; }
+    if (it.dual) { const w = d => d.reduce((a, sp) => a + lines(txt(unNote(sp.runs)), DW(sp.type)), 0); return { t: 'Dual', h: Math.max(w(it.dual.L), w(it.dual.R)), sp: 1 }; }
     if (it.ro) return { t: 'RO', h: Math.max(2, Math.ceil(it.node.textContent.replace(/\s+/g, ' ').trim().length / 35)), sp: 1 };
-    const ls = wrapLines(it.text, WID[it.type] || FULL), sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1), canSplit = (it.type === 'Dialogue' || it.type === 'Action') && ls.length >= 4;
+    const ls = wrapLines(printText(it), WID[it.type] || FULL), sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1), canSplit = (it.type === 'Dialogue' || it.type === 'Action') && ls.length >= 4;
     return { t: it.type, h: ls.length, sp, split: canSplit, ends: canSplit ? endsOf(ls) : null };
   }));
 }
@@ -698,10 +706,34 @@ function syncCur() {
   if (i !== cur || $('tp').dataset.t !== items[i].type || $('bTab').dataset.k !== tabPlan(items[i]).type + tabPlan(items[i]).mode) { cur = i; buildBar(); suggest(); pgInfo(); } else fmtState();
   hintUpdate(false);
 }
+/* ---------- notes: a Note style on a run. Grey in the editor, left out of Preview and the PDF ---------- */
+const isNote = r => r.s.split('+').includes('Note');
+const noteRs = (rs, a, b, on) => { /* give characters a..b the Note style, or take it away */
+  const [x, y] = splitRuns(rs, a), [m, z] = splitRuns(y, b - a), out = [];
+  m.forEach(r => { const st = new Set(r.s.split('+').filter(Boolean)); on ? st.add('Note') : st.delete('Note'); r.s = styleStr(st); });
+  [...x, ...m, ...z].forEach(r => { if (!r.t) return; const l = out[out.length - 1]; if (l && l.s === r.s) l.t += r.t; else out.push({ t: r.t, s: r.s }); }); return out;
+};
+const selOffs = el => { const r = getSelection().getRangeAt(0), f = (n, o) => { const x = document.createRange(); x.selectNodeContents(el); x.setEnd(n, o); return x.toString().length; }; return [el.contains(r.startContainer) ? f(r.startContainer, r.startOffset) : 0, el.contains(r.endContainer) ? f(r.endContainer, r.endOffset) : el.textContent.length]; };
+const setSel = (el, a, b) => { const w = document.createTreeWalker(el, 4), r = document.createRange(); let n, p = 0, s0 = false; r.setStart(el, 0); r.setEnd(el, el.childNodes.length);
+  while ((n = w.nextNode())) { const l = n.data.length; if (!s0 && a <= p + l) { r.setStart(n, a - p); s0 = true; } if (b <= p + l) { r.setEnd(n, b - p); break; } p += l; }
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+function noteAround(s) { const el = blk(s.anchorNode); if (!el || el.dataset.i == null) return false; for (let n = s.anchorNode; n && n !== el; n = n.parentNode) if (n.nodeType === 1 && n.dataset && n.dataset.s === 'Note') return true; return false; }
+function toggleNote() {
+  const sel = getSelection(); if (!doc || !sel.rangeCount) return; const el = blk(sel.anchorNode); if (!el || el.dataset.i == null) return; const i = +el.dataset.i, it = items[i]; if (it.ro) return;
+  setRuns(it, readRuns(el)); let [a, b] = selOffs(el); const at = k => { let p = 0; for (const r of it.runs) { if (k >= p && k < p + r.t.length) return isNote(r); p += r.t.length; } return false; };
+  let rs, c0, c1;
+  if (a === b) {
+    if (at(a - 1) || at(a)) { /* inside a note: close it and carry on writing after it */
+      let e = a; while (at(e)) e++; const t = it.text, more = t[e] === ' ';
+      rs = more ? it.runs : [...splitRuns(it.runs, e)[0], { t: ' ', s: '' }, ...splitRuns(it.runs, e)[1]]; c0 = c1 = e + 1;
+    } else { rs = noteRs([...splitRuns(it.runs, a)[0], { t: 'note', s: '' }, ...splitRuns(it.runs, a)[1]], a, a + 4, true); c0 = a; c1 = a + 4; } /* an empty note to type over */
+  } else { let all = true; for (let k = a; k < b; k++) if (!at(k)) all = false; rs = noteRs(it.runs, a, b, !all); c0 = a; c1 = b; }
+  setRuns(it, rs); drawRuns(el, rs); el.focus(); setSel(el, c0, c1); touch(); fmtState();
+}
 function fmtState() {
   const s = getSelection(), el = s.rangeCount ? blk(s.anchorNode) : null, it = el && el.dataset.i != null ? items[+el.dataset.i] : null, sh = it && it.type === 'Scene Heading';
   document.querySelectorAll('#fmt button').forEach(b => {
-    const f = b.dataset.f; let on = false;
+    const f = b.dataset.f; let on = false; if (!f) { b.classList.toggle('on', !!(s.rangeCount && noteAround(s))); return; }
     if (f === 'bold' && sh) { for (let n = s.anchorNode; n && n !== page; n = n.parentNode) if (n.nodeType === 1 && (n.tagName === 'B' || n.tagName === 'STRONG')) on = true; }
     else { try { on = document.queryCommandState(f); } catch (x) {} }
     b.classList.toggle('on', !!on);
@@ -782,6 +814,7 @@ page.addEventListener('keydown', e => {
   }
   if (e.key === 'Tab') { e.preventDefault(); doTab(e.shiftKey); }
   else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); setType(TYPES[+e.key - 1]); }
+  else if (mod && !e.altKey && e.key === '/') { e.preventDefault(); toggleNote(); }
 });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
 function setType(t) {
@@ -819,12 +852,14 @@ function vp() {
 }
 if (vv) { vv.addEventListener('resize', vp); vv.addEventListener('scroll', vp); } addEventListener('resize', vp); vp();
 function place() { vp(); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(vp)); ['header', 'main', '#page'].forEach(q => { const e = document.querySelector(q); if (e) ro.observe(e); }); } /* the rail follows the header and page as they settle after a script opens, not only after a scroll */
+document.fonts && document.fonts.ready.then(() => vp());
 const pl = () => requestAnimationFrame(place);
 document.addEventListener('selectionchange', pl); document.querySelector('main').addEventListener('scroll', pl); addEventListener('resize', pl);
 page.addEventListener('focus', () => { pl(); setTimeout(vp, 150); setTimeout(vp, 500); setTimeout(vp, 900); }); page.addEventListener('blur', () => { pl(); setTimeout(vp, 150); }); if (vv) vv.addEventListener('resize', pl);
 $('types').addEventListener('click', e => { if (e.target.dataset.t) setType(e.target.dataset.t); else if (e.target.dataset.act === 'dual') makeDual(); });
 $('fmt').addEventListener('pointerdown', e => e.preventDefault());
-$('fmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { document.execCommand(b.dataset.f); fmtState(); } });
+$('fmt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if (b.dataset.n) toggleNote(); else document.execCommand(b.dataset.f); fmtState(); } });
 
 /* ---------- title page ---------- */
 const TPF = ['title', 'sub', 'by', 'author', 'draft', 'contact'];
@@ -931,7 +966,7 @@ function setView(v) {
   page.classList.toggle('hide', t || r || !doc); $('tpv').classList.toggle('hide', !t); $('readv').classList.toggle('hide', !r); $('bar').classList.toggle('hide', t || r || !doc);
   $('vTitle').classList.toggle('on', t); $('vScript').classList.toggle('on', v === 'script'); $('vRead').classList.toggle('on', r);
   $('sv').classList.toggle('hide', r || !doc);
-  if (t) fillTP(); if (r) buildRead(); pgInfo();
+  if (t) fillTP(); if (r) buildRead(); pgInfo(); requestAnimationFrame(() => { vp(); setTimeout(vp, 120); });
   if (v === 'script' && anchor != null && els[anchor]) requestAnimationFrame(() => { const e = els[anchor]; if (e) document.querySelector('main').scrollTop += e.getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().top - 6; });
 }
 $('vTitle').onclick = () => { if (doc) setView('title'); }; $('vScript').onclick = () => { if (doc) setView('script'); }; $('vRead').onclick = () => { if (doc) setView('read'); };
@@ -1168,7 +1203,7 @@ function build() {
       for (const sp of [...it.dual.L, ...it.dual.R]) {
         let pn = sp.node; if (!pn) { pn = doc.createElementNS(ns, 'Paragraph'); sp.node = pn; }
         pn.setAttribute('Type', sp.type); Array.from(pn.children).filter(x => x.tagName === 'Text').forEach(x => x.remove());
-        const up = CAPS.has(sp.type); for (const r of (sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; pn.appendChild(t); }
+        const up = CAPS.has(sp.type); for (const r of outNotes(sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; pn.appendChild(t); }
         if (!sp.runs.length) pn.appendChild(doc.createElementNS(ns, 'Text')); n.appendChild(pn);
       }
       it.dirty = false;
@@ -1179,7 +1214,7 @@ function build() {
       if (it.dirty) {
         Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => x.remove());
         const up = CAPS.has(it.type);
-        for (const r of (it.type === 'Dialogue' ? capRuns(it.runs) : it.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; n.appendChild(t); }
+        for (const r of outNotes(it.type === 'Dialogue' ? capRuns(it.runs) : it.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; n.appendChild(t); }
         if (!it.runs.length) n.appendChild(doc.createElementNS(ns, 'Text'));
       }
     }
@@ -1491,8 +1526,8 @@ async function exportPdf(asked) {
     const BASE = { 'Character': 252, 'Parenthetical': 209, 'Dialogue': 180 }, blocks = [];
     items.forEach(it => {
       if (it.dual) return blocks.push({ type: 'Dual', dual: it.dual, runs: [], align: '' });
-      if (!it.ro) return blocks.push(it);
-      Array.from(it.node.getElementsByTagName('Paragraph')).forEach(p => blocks.push({ type: p.getAttribute('Type') || 'Action', align: p.getAttribute('Alignment') || '', runs: Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })) }));
+      if (!it.ro) { const rs = unNote(it.runs); if (it.runs.length && !rs.length) return; return blocks.push(rs === it.runs ? it : Object.assign({}, it, { runs: rs })); } /* a block that is only a note is not printed */
+      Array.from(it.node.getElementsByTagName('Paragraph')).forEach(p => blocks.push({ type: p.getAttribute('Type') || 'Action', align: p.getAttribute('Alignment') || '', runs: unNote(bracketNotes(Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })))) }));
     });
     /* Final Draft adds (CONT'D) when the same character speaks again within a scene */
     let lastChar = '';
@@ -1506,7 +1541,7 @@ async function exportPdf(asked) {
       }
     }
     const DX = { L: L, R: L + 31.5 * CW };
-    const dualCols = d => ['L', 'R'].map(sd => d[sd].map(sp => ({ sp, ls: wrapChars(sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs, DW(sp.type), CAPS.has(sp.type)) })));
+    const dualCols = d => ['L', 'R'].map(sd => d[sd].map(sp0 => { const sp = Object.assign({}, sp0, { runs: unNote(sp0.runs) }); return { sp, ls: wrapChars(sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs, DW(sp.type), CAPS.has(sp.type)) }; }));
     const prep = blocks.map(b => {
       if (b.type === 'Dual') { const cols = dualCols(b.dual), hh = cols.map(c => c.reduce((a, x) => a + x.ls.length, 0)); return { b, cols, ls: new Array(Math.max(...hh)).fill([]), sp: 1 }; }
       return { b, ls: wrapChars(b.type === 'Dialogue' ? capRuns(b.runs) : b.runs, WID[b.type] || FULL, CAPS.has(b.type)), sp: SPC[b.type] != null ? SPC[b.type] : (b.type === 'Parenthetical' || b.type === 'Dialogue' ? 0 : 1) };
