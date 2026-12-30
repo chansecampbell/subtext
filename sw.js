@@ -1,22 +1,21 @@
 /* subtext service worker: keeps the app working offline.
    index.html is fetched fresh whenever you're online, so uploading a new version to GitHub just works.
    Bump VERSION only if you change a cached asset (fonts, icons, vendor, manifest). */
-const VERSION = 'subtext-v3';
+const VERSION = 'subtext-v4';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg', './icons/favicon-48.png',
   './vendor/jspdf.umd.min.js',
   './fonts/HankenGrotesk-400.woff2', './fonts/HankenGrotesk-500.woff2', './fonts/HankenGrotesk-600.woff2',
   './fonts/Newsreader-500.woff2', './fonts/Newsreader-700.woff2', './fonts/Newsreader-400i.woff2',
   './fonts/Jost-400.woff2', './fonts/Jost-500.woff2',
-  './fonts/CourierPrime-Regular.woff2', './fonts/CourierPrime-Bold.woff2', './fonts/CourierPrime-Italic.woff2', './fonts/CourierPrime-BoldItalic.woff2',
-  './fonts/CourierPrime-Regular.ttf', './fonts/CourierPrime-Bold.ttf', './fonts/CourierPrime-Italic.ttf', './fonts/CourierPrime-BoldItalic.ttf'
+  './fonts/CourierPrime-Regular.woff2', './fonts/CourierPrime-Bold.woff2', './fonts/CourierPrime-Italic.woff2', './fonts/CourierPrime-BoldItalic.woff2'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('subtext-v') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
