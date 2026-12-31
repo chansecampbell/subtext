@@ -149,7 +149,7 @@ html.dk #types{top:40px;bottom:auto;z-index:3;min-width:176px}
 html.dk #sugg{position:fixed;flex-direction:column;gap:0;max-width:none;overflow:visible;border-radius:10px;padding:4px;min-width:150px;z-index:15;box-shadow:0 8px 24px rgba(0,0,0,.16)}
 html.dk #sugg button{min-height:28px;padding:2px 10px;text-align:left;border:0;border-radius:6px;font-size:13px;background:transparent;color:var(--ink)}
 html.dk #sugg button.on{background:var(--accent);color:var(--onacc)}
-html.dk #sugg:not(:empty)::after{content:'Tab to accept';display:block;font:10.5px var(--ui);color:var(--mute);padding:4px 8px 1px;border-top:1px solid var(--line);margin-top:3px}
+html.dk #sugg:not(:empty)::after{content:'Enter to accept, Esc to ignore';display:block;font:10.5px var(--ui);color:var(--mute);padding:4px 8px 1px;border-top:1px solid var(--line);margin-top:3px}
 #dlg,#set,#ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .box{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;max-width:360px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .box p{margin:0 0 16px;font:700 19px/1.25 var(--serif)}
@@ -741,10 +741,10 @@ page.addEventListener('input', e => {
     const el = els[i], o = caret(el), t = items[i].text; let p = 0; const inNote = items[i].runs.some(r => { const h = o > p && o <= p + r.t.length && isNote(r); p += r.t.length; return h; });
     if (t[o - 1] === '(' && !inNote && !/[A-Za-z0-9]/.test(t[o - 2] || ' ')) { const [x, y] = splitRuns(items[i].runs, o - 1), z = splitRuns(y, 1)[1]; setRuns(items[i], [...x, ...z]); drawRuns(el, items[i].runs); addParen(i, o - 1); return; }
   }
-  if (items[i].type === 'Dialogue' && items[i].text === '(') { items[i].type = 'Parenthetical'; render(); focusAt(i, 1); touch(); return; }
+  if (items[i].text === '(' && (items[i].type === 'Dialogue' || (['Action', 'Character', 'General'].includes(items[i].type) && items[i - 1] && !items[i - 1].ro && ['Dialogue', 'Character'].includes(items[i - 1].type)))) { /* also on the fresh line after a speech: the speech carries on */ items[i].type = 'Parenthetical'; render(); focusAt(i, 1); touch(); return; }
   if (!e.isComposing && autoType(i)) { touch(); return; }
   if (!e.isComposing) capFirst(el, i);
-  hang(i); touch(); suggest(); clearTimeout(pt); pt = setTimeout(marks, 400);
+  acTyped = items[i]; hang(i); touch(); suggest(); clearTimeout(pt); pt = setTimeout(marks, 400);
 });
 function autoType(i) {
   const it = items[i]; if (!it || it.type !== 'Action' || it.text.length > 10 || !/^(INT|EXT|INT\.?\/EXT|EXT\.?\/INT|I\/E)[. ]/i.test(it.text)) return false;
@@ -913,9 +913,11 @@ page.addEventListener('keydown', e => {
   const sg = $('sugg').children;
   if (dkOn() && sg.length && !mod) {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); acIdx = (acIdx + (e.key === 'ArrowDown' ? 1 : sg.length - 1)) % sg.length; acUser = true; paintAc(); return; }
-    if ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'Enter' && acUser)) { e.preventDefault(); sg[acIdx].click(); return; }
+    if ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'Enter' && acUser && !e.isComposing)) { const go = e.key === 'Enter'; e.preventDefault(); sg[acIdx].click(); if (go) acNext(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && acEnter()) { e.preventDefault(); sg[acIdx].click(); acNext(); return; }
     if (e.key === 'Escape') { e.preventDefault(); $('sugg').textContent = ''; return; }
   }
+  if (/^(Arrow|Home|End|Page)/.test(e.key)) acTyped = null;
   if (e.key === 'Tab') { e.preventDefault(); doTab(e.shiftKey); }
   else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); setType(TYPES[+e.key - 1]); }
   else if (mod && !e.altKey && e.key === '/') { e.preventDefault(); toggleNote(); }
@@ -1142,8 +1144,24 @@ addEventListener('popstate', () => { if (!doc) return; if (dirty) { history.push
 /* character name suggestions */
 const EXTS = ['(V.O.)', '(O.S.)', '(O.C.)'], TIMES = ['DAY', 'NIGHT', 'MORNING', 'AFTERNOON', 'EVENING', 'DAWN', 'DUSK', 'LATER', 'CONTINUOUS', 'MOMENTS LATER'], PREFIX = ['INT.', 'EXT.', 'INT./EXT.'];
 const TRANS = ['CUT TO:', 'DISSOLVE TO:', 'SMASH CUT TO:', 'MATCH CUT TO:', 'BACK TO:', 'FADE OUT.', 'FADE IN:'], SH = /^(INT\.\/EXT\.|I\/E\.?|INT\.|EXT\.)\s*(.*)$/;
-let acIdx = 0, acUser = false, hintT = 0;
+let acTyped = null, acIdx = 0, acUser = false, hintT = 0;
 function suggest() { acIdx = 0; acUser = false; suggestCore(); paintAc(); placeAc(); hintUpdate(false); }
+page.addEventListener('pointerdown', () => { acTyped = null; });
+function acEnter() { /* should Enter take the highlighted suggestion? Only for what's just been typed, and never over something already complete */
+  const it = items[cur], el = els[cur]; if (!it || it !== acTyped || !el || !getSelection().isCollapsed || caret(el) < it.text.trimEnd().length) return false;
+  const q = it.text.toUpperCase().trim(), others = ty => items.filter((x, n) => n !== cur && !x.ro && x.type === ty).map(x => x.text.toUpperCase().trim());
+  if (it.type === 'Character') return !others('Character').some(n => n.replace(/\s*\(.*\)\s*/g, ' ').trim() === q || n === q);
+  if (it.type === 'Transition') return !TRANS.includes(q);
+  const m = q.match(SH); if (!m) return true; const k = m[2].lastIndexOf(' - ');
+  if (k >= 0) return !TIMES.includes(m[2].slice(k + 3).trim());
+  if ($('sugg').children[acIdx].textContent.startsWith('- ')) return false; /* a time of day is only added if it's chosen */
+  return !others('Scene Heading').some(t => { const o = t.match(SH); return o && o[2].replace(/ - [^-]*$/, '').trim() === m[2].trim(); });
+}
+function acNext() { /* carry on as Enter would, once the line is complete */
+  const it = items[cur]; if (!it) return; if (it.type === 'Scene Heading' && (!SH.test(it.text.toUpperCase()) || /( - |[. ])$/.test(it.text))) return;
+  $('sugg').textContent = ''; acTyped = null; if (it.type === 'Character' && isSp(items[cur + 1])) { focusAt(cur + 1, 0); return; }
+  page.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true }));
+}
 function paintAc() { Array.from($('sugg').children).forEach((b, k) => b.classList.toggle('on', dkOn() && k === acIdx)); }
 function caretRect() {
   const s = getSelection(); if (!s.rangeCount || !els[cur]) return null; const r = s.getRangeAt(0).cloneRange(); r.collapse(false); let rc = r.getClientRects()[0];
