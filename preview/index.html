@@ -342,7 +342,7 @@ header{display:block;padding:10px 12px 8px}
         <li><b>New draft</b> (in the ⋯ menu) makes the next draft number as a new file and updates the title page.</li>
         <li><b>Undo and redo</b> are at the top. Find and replace, PDF and FDX downloads are in the ⋯ menu.</li>
         <li><b>Rename</b> by tapping the script's name at the top.</li>
-        <li><b>Offline.</b> A copy of whatever you're editing is kept on this device, so it survives a closed tab, a flat battery or no signal. Recent projects appear on this screen, and tapping one opens its latest version from Drive. Changes sync to Drive when you're back online (tap the status line once if it asks). The file is dated by the day you made the edits. If the same file changed on another device meanwhile, nothing is overwritten: yours is saved beside it with (2) after the name, and you keep both. Install it from your browser's menu (or the link here) to use it like an app. On iPhone or Mac Safari use Share, then Add to Home Screen or Dock.</li>
+        <li><b>Offline.</b> A copy of whatever you're editing is kept on this device, so it survives a closed tab, a flat battery or no signal. Recent projects appear on this screen, and tapping one opens the version you had last. If Drive has a newer one, you're asked which to open. Changes sync to Drive when you're back online (tap the status line once if it asks). The file is dated by the day you made the edits. If the same file changed on another device meanwhile, nothing is overwritten: yours is saved beside it with (2) after the name, and you keep both. Install it from your browser's menu (or the link here) to use it like an app. On iPhone or Mac Safari use Share, then Add to Home Screen or Dock.</li>
       </ul></div></div>
   <div id="page" class="hide" contenteditable="true" spellcheck="true"></div>
   <div id="readv" class="hide"></div>
@@ -1332,15 +1332,14 @@ async function renderRecent() { /* one row per project. Anything that hasn't rea
   rows.slice(0, 8).forEach(({ r, own, set }) => {
     const row = document.createElement('div'), b = document.createElement('button'), x = document.createElement('button'), { main, draft } = titleParts(r.name);
     row.className = 'rrow'; b.className = 'rmain'; x.className = 'rx'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + main + ' from this list');
-    b.innerHTML = '<span class="rt"></span><span class="rs"></span>'; b.firstChild.textContent = main; b.lastChild.textContent = own ? (draft ? 'Draft ' + draft + ' · ' : '') + (r.fresh && !r.pend ? 'Not saved yet' : 'Has changes not on Drive yet') : r.driveId ? 'Google Drive' : 'This device only';
+    b.innerHTML = '<span class="rt"></span><span class="rs"></span>'; b.firstChild.textContent = main; b.lastChild.textContent = (draft ? 'Draft ' + draft + ' · ' : '') + (own ? (r.fresh && !r.pend ? 'Not saved yet' : 'Has changes not on Drive yet') : r.driveId ? 'Google Drive' : 'This device only');
     b.onclick = () => openRecent(r);
     x.onclick = async () => { if (own && (await ask('This copy hasn’t reached Drive yet. Remove it from this device anyway?', ['Remove', 'Keep'])).i !== 0) return; for (const q of set) await idbDel(q.key); renderRecent(); };
     row.append(b, x); list.appendChild(row);
   });
 }
 const shortDay = iso => { const d = new Date(iso); return isNaN(d) ? 'an earlier day' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + hhmm(d); };
-const verName = (nm, iso) => { const d = titleParts(nm).draft; return (d ? 'Draft ' + d + ', ' : '') + 'edited ' + shortDay(iso); };
-async function latestOf(h, r) { /* the most recently edited file for this project, in the folder it lives in */
+async function latestOf(h, r) { /* the file last open here as it is on Drive now (own), and the most recently edited file for the same project in its folder (top) */
   const me = titleParts(r.name).main.toUpperCase(), F1 = 'id,name,modifiedTime,mimeType,parents,trashed';
   const c = await fetch(`${API}/files/${r.driveId}?fields=${F1}`, { headers: h }); if (!c.ok && c.status !== 404) throw new Error('check ' + c.status);
   const own = c.ok ? await c.json() : null, par = (own && own.parents && own.parents[0]) || r.parent;
@@ -1348,29 +1347,38 @@ async function latestOf(h, r) { /* the most recently edited file for this projec
   const l = await fetch(`${API}/files?q=${encodeURIComponent(q)}&orderBy=${encodeURIComponent('modifiedTime desc')}&pageSize=100&fields=files(${F1})`, { headers: h }); if (!l.ok) throw new Error('list ' + l.status);
   const fs = ((await l.json()).files || []).filter(f => /\.fdx$/i.test(f.name) && titleParts(f.name).main.toUpperCase() === me);
   if (own && !own.trashed && !fs.some(f => f.id === own.id)) fs.push(own);
-  return fs.sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime))[0] || null;
+  return { own: own && !own.trashed ? own : null, top: fs.sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime))[0] || null };
 }
 let opening = false;
-async function openRecent(r) { /* Drive projects always check for the latest version first, and say what was opened */
+/* newer versions the user has already chosen to leave: one time per project, so the same question isn't asked twice */
+const passed = { all() { try { return JSON.parse(localStorage.getItem('preview-passed') || '{}'); } catch (e) { return {}; } }, has(k, t) { const v = this.all()[k]; return !!v && new Date(v) >= new Date(t); }, add(k, t) { try { const o = this.all(); o[k] = t; localStorage.setItem('preview-passed', JSON.stringify(o)); } catch (e) {} } };
+async function openRecent(r) { /* opens the version last open here, with any edits made to it elsewhere. If the project has a newer version, asks once which one to open */
   if (opening) return; opening = true;
   try {
     if (!r.driveId || !driveReady()) { openCopy(r); return; }
-    const mine = shortDay(r.modified || r.updated);
-    if (!navigator.onLine) { openCopy(r); if (!r.unsynced) toast('You’re offline. This is the copy from ' + mine + '; Drive may have a newer one'); return; }
-    let lt = null, ok = false; ovShow('Finding the latest version…');
-    try { lt = await latestOf({ Authorization: 'Bearer ' + await getToken() }, r); ok = true; } catch (e) {} finally { ovHide(); }
-    if (!ok) { openCopy(r); if (!r.unsynced) toast('Couldn’t check Drive. This is the copy from ' + mine + ', so there may be a newer one'); return; }
-    if (!lt) { openCopy(r); toast('This script is no longer in its Drive folder. This is the copy kept on this device'); return; }
-    const newer = lt.id !== r.driveId || lt.modifiedTime !== r.modified;
+    const { main, draft } = titleParts(r.name), key = main.toUpperCase(), mine = shortDay(r.modified || r.updated);
+    if (!navigator.onLine) { openCopy(r); if (!r.unsynced) toast('You’re offline. This is the copy from ' + mine); return; }
+    let got = null; ovShow('Checking Drive…');
+    try { got = await latestOf({ Authorization: 'Bearer ' + await getToken() }, r); } catch (e) {} finally { ovHide(); }
+    if (!got) { openCopy(r); if (!r.unsynced) toast('Couldn’t check Drive. This is the copy from ' + mine); return; }
+    const { own, top } = got;
+    if (!top) { openCopy(r); if (!r.unsynced) toast('This script is no longer in its Drive folder. This is the copy kept on this device'); return; }
+    const other = top.id !== r.driveId, td = titleParts(top.name).draft, day = shortDay(top.modifiedTime).split(',')[0], tn = td ? 'Draft ' + td : 'the newer version', label = 'Open ' + tn + ' (edited ' + day + ')';
+    let take = own;
     if (r.unsynced) {
-      if (!newer) { openCopy(r); return; }
-      const a = await ask('Drive has a newer version of this script, and this device has changes that never reached Drive.', ['Open the latest from Drive', 'Open the changes on this device', 'Cancel'], null, 'On Drive: ' + verName(lt.name, lt.modifiedTime) + '. On this device: ' + verName(r.name, r.edited || r.updated) + '. Both are kept whichever you open.');
-      if (a.i === 2) return; if (a.i === 1) { openCopy(r); return; }
-      const k = { ...r, key: 'u:' + Date.now() + ':' + r.driveId }; await idbPut(k); await idbDel(r.key); /* set the unsent changes aside so opening the Drive version can't replace them */
+      const clash = own && own.modifiedTime !== r.modified, later = other && new Date(top.modifiedTime) > new Date(r.edited || r.updated) && !passed.has(key, top.modifiedTime);
+      if (!clash && !later) { openCopy(r); return; }
+      const a = await ask('There’s a newer version of ' + main + ' on Drive, and this device has changes that never reached Drive', [label, 'Open the changes on this device', 'Cancel'], null, 'Both are kept, whichever you open.');
+      if (a.i === 2) return; if (a.i === 1) { if (other) passed.add(key, top.modifiedTime); openCopy(r); return; }
+      await idbPut({ ...r, key: 'u:' + Date.now() + ':' + r.driveId }); await idbDel(r.key); take = top; /* the unsent changes are set aside so opening the Drive version can't replace them */
+    } else if (other && !passed.has(key, top.modifiedTime)) {
+      const a = await ask('There’s a newer version of ' + main, [label, 'Open ' + (draft ? 'Draft ' + draft : 'the one I had') + ' (last opened here)', 'Cancel']);
+      if (a.i === 2) return; if (a.i === 0) take = top; else passed.add(key, top.modifiedTime);
     }
-    await openDrive(lt.id);
-    if (doc) toast(newer ? 'Opened the latest version: ' + verName(lt.name, lt.modifiedTime) : 'You have the latest version');
-    else if (!r.unsynced) { openCopy(r); toast('Couldn’t open it from Drive. This is the copy from ' + mine); }
+    if (!take) { openCopy(r); toast('This version is no longer on Drive. This is the copy kept on this device'); return; }
+    await openDrive(take.id);
+    if (!doc) { if (!r.unsynced) { openCopy(r); toast('Couldn’t open it from Drive. This is the copy from ' + mine); } return; }
+    if (take.id === top.id) toast(take.id === r.driveId && take.modifiedTime !== r.modified ? 'Updated with the latest edits from Drive' : 'This is the latest version');
   } finally { opening = false; }
 }
 function openCopy(r) { /* the copy kept on this device */
