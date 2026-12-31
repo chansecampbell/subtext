@@ -821,7 +821,11 @@ page.addEventListener('beforeinput', e => {
   const s = getSelection(); if (!s.rangeCount) return;
   if (e.inputType === 'insertFromDrop' || e.inputType === 'deleteByDrag') { needSync = true; return; }
   const el = blk(s.anchorNode) || els[cur];
-  if (!s.isCollapsed && blk(s.focusNode) !== el) { needSync = true; return; }
+  if (!s.isCollapsed && blk(s.focusNode) !== el) { /* a selection over several lines: done here, because the browser would merge the lines and lose their types */
+    const del = e.inputType.startsWith('delete'), ins = e.inputType === 'insertText', brk = e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak';
+    if (!e.cancelable || !(del || ins || brk) || !delSel(!del)) { needSync = true; return; }
+    e.preventDefault(); if (ins && e.data) document.execCommand('insertText', false, e.data); else if (brk) page.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertParagraph', bubbles: true, cancelable: true })); return;
+  }
   if (!el || el.dataset.i == null) return; const i = +el.dataset.i;
   if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') {
     e.preventDefault();
@@ -845,37 +849,57 @@ page.addEventListener('beforeinput', e => {
     if (items[i].type === 'Parenthetical' && !items[i].text) { dropParen(i); return; }
     const me = items[i], cue = prev.type === 'Character' || prev.type === 'Parenthetical';
     if (cue && me.type === 'Dialogue' && me.text) { const pe = !prev.text || prev.text === '(' || prev.text === '()'; if (pe) { items.splice(i - 1, 1); render(); focusAt(i - 1, 0); touch(); } else focusAt(i - 1, prev.text.length); return; } /* dialogue is never folded into the cue above it */
+    if (prev.text && me.type === 'Scene Heading' && me.text && prev.type !== me.type) { focusAt(i - 1, prev.text.length); return; } /* nor is a scene heading folded into the line above it */
     const len = prev.text.length; if (!prev.text) prev.type = me.type; setRuns(prev, [...prev.runs, ...readRuns(el)]);
     items.splice(i, 1); render(); focusAt(i - 1, len); touch();
   } else if (e.inputType === 'deleteContentForward' && s.isCollapsed && caret(el) >= el.textContent.length && items[i + 1] && !items[i + 1].ro) {
     e.preventDefault(); const here = items[i], below = items[i + 1], len = here.text.length;
     if ((here.type === 'Character' || here.type === 'Parenthetical') && below.type === 'Dialogue' && below.text) { if (!here.text || here.text === '(' || here.text === '()') { items.splice(i, 1); render(); focusAt(i, 0); touch(); } return; }
+    if (here.text && below.type === 'Scene Heading' && below.text && here.type !== below.type) return;
     if (!here.text) here.type = below.type; setRuns(here, [...here.runs, ...below.runs]);
     items.splice(i + 1, 1); render(); focusAt(i, len); touch();
   }
 });
+function delSel(replace) { /* delete a selection that covers more than one line. Every line that survives keeps its own type */
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return false; const r = s.getRangeAt(0), hit = [];
+  els.forEach((el, i) => { if (el && items[i] && r.intersectsNode(el)) hit.push(i); });
+  if (!hit.length) return false; const i = hit[0]; let j = hit[hit.length - 1]; const past = !els[j].contains(r.endContainer); if (hit.length < 2 && !past) return false; if (items[i].ro || items[j].ro) return false;
+  const off = (el, n, o) => { const q = document.createRange(); q.selectNodeContents(el); q.setEnd(n, o); return q.toString().length; };
+  const a = els[i].contains(r.startContainer) ? off(els[i], r.startContainer, r.startOffset) : 0; let b = els[j].contains(r.endContainer) ? off(els[j], r.endContainer, r.endOffset) : items[j].text.length;
+  const brk = b === 0; let B = []; if (brk) j--; else B = splitRuns(readRuns(els[j]), b)[1].filter(q => q.t); /* reaching only the start of a line doesn't include that line */
+  const A = splitRuns(readRuns(els[i]), a)[0].filter(q => q.t), I = items[i], J = items[j]; let at = i, pos = 0;
+  if (!A.length && !B.length && (brk || past) && !replace && items[j + 1] && !items[j + 1].ro) items.splice(i, j - i + 1); /* whole lines: gone, with no empty line left behind */
+  else if (!A.length && B.length) { setRuns(J, B); items.splice(i, j - i); }
+  else if (B.length && J !== I && J.type === 'Scene Heading' && I.type !== J.type) { setRuns(I, A); setRuns(J, B); items.splice(i + 1, j - i - 1); pos = I.text.length; }
+  else { setRuns(I, A); pos = I.text.length; if (B.length) setRuns(I, [...A, ...B]); items.splice(i + 1, j - i); }
+  render(); focusAt(at, pos); touch(); return true;
+}
 function selBlocks() {
   const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return null; const r = s.getRangeAt(0), out = [];
   els.forEach((el, i) => {
     const it = items[i]; if (!it || it.ro || !r.intersectsNode(el)) return;
     const off = (n, o) => { const q = document.createRange(); q.selectNodeContents(el); q.setEnd(n, o); return q.toString().length; };
     const a = el.contains(r.startContainer) ? off(r.startContainer, r.startOffset) : 0, b = el.contains(r.endContainer) ? off(r.endContainer, r.endOffset) : it.text.length;
-    out.push({ type: it.type, runs: splitRuns(splitRuns(readRuns(el), a)[1], b - a)[0] });
+    if (out.length && !b && it.text) { out[out.length - 1].whole = true; return; }
+    out.push({ type: it.type, runs: splitRuns(splitRuns(readRuns(el), a)[1], b - a)[0], whole: !el.contains(r.endContainer) });
   });
   return out;
 }
 function clip(e) { const b = selBlocks(); if (!b) return false; e.preventDefault(); e.clipboardData.setData('application/x-fdxblocks', JSON.stringify(b)); e.clipboardData.setData('text/plain', b.map(x => txt(x.runs)).join('\n')); return true; }
 page.addEventListener('copy', e => { clip(e); });
-page.addEventListener('cut', e => { if (clip(e)) document.execCommand('delete'); });
+page.addEventListener('cut', e => { if (clip(e) && !delSel()) document.execCommand('delete'); });
 page.addEventListener('paste', e => {
   e.preventDefault(); if (!getSelection().rangeCount) return;
   let bl; const raw = e.clipboardData.getData('application/x-fdxblocks');
   if (raw) try { bl = JSON.parse(raw); } catch (x) {}
   if (!bl) bl = e.clipboardData.getData('text/plain').split(/\r?\n/).filter((l, k, a) => l.trim() || a.length === 1).map(l => ({ type: null, runs: l ? [{ t: l, s: '' }] : [] }));
   if (!bl.length) return;
-  if (!getSelection().isCollapsed) document.execCommand('delete');
+  if (!getSelection().isCollapsed && !delSel(true)) document.execCommand('delete');
   const el = blk(getSelection().anchorNode) || els[cur]; if (!el || el.dataset.i == null) return; const i = +el.dataset.i, it = items[i];
   const [a, b] = splitRuns(readRuns(el), caret(el));
+  if (bl[bl.length - 1].whole && bl[0].type && !txt(a) && txt(b)) { /* whole lines go in above this one, rather than joining it */
+    items.splice(i, 0, ...bl.map(x => ({ node: null, type: x.type || 'Action', runs: x.runs, text: txt(x.runs), align: '', dirty: true }))); render(); focusAt(i + bl.length, 0); touch(); return;
+  }
   if (bl[0].type && !txt(a) && !txt(b)) it.type = bl[0].type;
   if (bl.length === 1) { setRuns(it, [...a, ...bl[0].runs, ...b]); const pos = txt(a).length + txt(bl[0].runs).length; render(); focusAt(i, pos); touch(); return; }
   setRuns(it, [...a, ...bl[0].runs]);
