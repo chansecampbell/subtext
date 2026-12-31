@@ -657,7 +657,7 @@ function flow(hs) { /* shared by the editor and the PDF. Keeps a scene heading w
       const left = q.h - off, sp = off ? 0 : q.sp, add = left + (used ? sp : 0), dl = q.t === 'Dialogue';
       let need = add; const cont = !off && i > 0 && SPEECH.has(q.t) && SPEECH.has(hs[i - 1].t);
       if (!off && KEEP.has(q.t) && hs[i + 1]) { /* a heading or a name (with any parentheticals) needs room for the first of what follows, plus (MORE) if the speech goes on */
-        let j = i; while (KEEP.has(hs[j].t) && hs[j + 1]) { j++; const n = hs[j], dn = n.t === 'Dialogue', c = KEEP.has(n.t) || !n.split ? n.h : dn ? firstChunk(n) : 2; need += c + n.sp + (dn && (c < n.h || (hs[j + 1] && SPEECH.has(hs[j + 1].t))) ? 1 : 0); }
+        let j = i; while ((KEEP.has(hs[j].t) || hs[j].blank) && hs[j + 1]) { j++; const n = hs[j], dn = n.t === 'Dialogue', c = KEEP.has(n.t) || !n.split ? n.h : dn ? firstChunk(n) : 2; need += c + n.sp + (dn && (c < n.h || (hs[j + 1] && SPEECH.has(hs[j + 1].t))) ? 1 : 0); }
         if (need > LINES) need = add;
       } else if (hs[i + 1] && SPEECH.has(q.t) && SPEECH.has(hs[i + 1].t)) need += 1; /* room for (MORE) if the speech carries on over the page */
       const row = used + (used ? sp : 0);
@@ -677,7 +677,7 @@ function paginate() {
     if (it.ro) { at.push(i); hs.push({ t: 'RO', h: Math.max(2, Math.ceil(it.node.textContent.replace(/\s+/g, ' ').trim().length / 35)), sp: 1 }); return; }
     if (it.text && !printText(it)) return; /* only a note: takes no room on the page */
     const ls = wrapIt(it.type, printText(it)), sp = SPC[it.type] != null ? SPC[it.type] : (it.type === 'Parenthetical' || it.type === 'Dialogue' ? 0 : 1), canSplit = (it.type === 'Dialogue' || it.type === 'Action') && ls.length >= 4;
-    at.push(i); hs.push({ t: it.type, h: ls.length, sp, split: canSplit, ends: canSplit ? endsOf(ls) : null });
+    at.push(i); hs.push({ t: it.type, h: ls.length, sp, split: canSplit, ends: canSplit ? endsOf(ls) : null, blank: !printText(it).trim() }); /* blank: an empty line can't be what a name is kept with */
   });
   const f = flow(hs), pgOf = []; let k = 0; items.forEach((it, i) => { pgOf[i] = at[k] === i ? f.pgOf[k++] : (f.pgOf[Math.min(k, f.pgOf.length - 1)] || 1); });
   return { total: f.total, pages: f.pages.map(p => p.map(sg => ({ ...sg, i: at[sg.i] }))), pgOf };
@@ -1690,7 +1690,7 @@ async function exportPdf(asked) {
       if (b.type === 'Dual') { const cols = dualCols(b.dual), hh = cols.map(c => c.reduce((a, x) => a + x.ls.length, 0)); return { b, cols, ls: new Array(Math.max(...hh)).fill([]), sp: 1 }; }
       return { b, ls: wrapChars(b.type === 'Dialogue' && !mid(bk) ? capRuns(b.runs) : b.runs, WID[b.type] || FULL, CAPS.has(b.type), b.type === 'Parenthetical' ? PCONT : 0), sp: SPC[b.type] != null ? SPC[b.type] : (b.type === 'Parenthetical' || b.type === 'Dialogue' ? 0 : 1) };
     });
-    const fl = flow(prep.map(q => { const can = (q.b.type === 'Dialogue' || q.b.type === 'Action') && q.ls.length >= 4; return { t: q.b.type, h: q.ls.length, sp: q.sp, split: can, ends: can ? endsOf(q.ls.map(l => l.map(z => z.c).join(''))) : null }; }));
+    const fl = flow(prep.map(q => { const can = (q.b.type === 'Dialogue' || q.b.type === 'Action') && q.ls.length >= 4; return { t: q.b.type, h: q.ls.length, sp: q.sp, split: can, ends: can ? endsOf(q.ls.map(l => l.map(z => z.c).join(''))) : null, blank: q.ls.every(l => l.every(z => z.c === ' ')) }; }));
     const cueName = i => { for (let k = i; k >= 0 && k > i - 8; k--) if (prep[k].b.type === 'Character') return txt(prep[k].b.runs).toUpperCase().replace(/\s*\(CONT['\u2019]D\)\s*$/, '').trim(); return ''; };
     const pages = fl.pages.map(pg => pg.map(sg => ({ ...sg, q: prep[sg.i], cue: sg.cue ? cueName(sg.i) : '' })));
     const hasTP = drawTitlePage(pdf, FONT, W, H);
