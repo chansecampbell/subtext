@@ -390,7 +390,6 @@ function tabPlan(it) {
     if (it.type === 'Character' && nx.type === 'Parenthetical') return { mode: 'move', type: 'Parenthetical' };
     if (it.type === 'Parenthetical' && nx.type === 'Dialogue') return { mode: 'move', type: 'Dialogue' };
   }
-  if (it.type === 'Dialogue') return { mode: 'paren', type: 'Parenthetical' }; /* as in Final Draft: Tab drops a parenthetical into the speech, Enter moves on to action */
   return { mode: 'new', type: TABNEW[it.type] || 'Action' };
 }
 const blank = (type, runs) => ({ node: null, type, runs: runs || [], text: txt(runs || []), align: '', dirty: true });
@@ -417,7 +416,6 @@ function doTab(back) {
   const pl = tabPlan(it);
   if (pl.mode === 'convert') { setType(pl.type); return; }
   if (pl.mode === 'move') { if (it.type === 'Parenthetical' && !/\)\s*$/.test(it.text)) { setRuns(it, [...it.runs, { t: ')', s: '' }]); it.dirty = true; render(); touch(); } focusAt(cur + 1, 0); return; }
-  if (pl.mode === 'paren') { addParen(cur, caret(els[cur])); return; }
   let rs = it.runs;
   if (it.type === 'Parenthetical' && !/\)\s*$/.test(it.text)) rs = [...rs, { t: ')', s: '' }];
   if (it.type === 'Dialogue') rs = capRuns(rs);
@@ -739,6 +737,10 @@ page.addEventListener('input', e => {
   if (needSync) { needSync = false; resync(); touch(); return; }
   const s = getSelection(), el = blk(s.anchorNode) || els[cur]; if (!el || el.dataset.i == null) return; const i = +el.dataset.i;
   setRuns(items[i], readRuns(el));
+  if (items[i].type === 'Dialogue' && items[i].text.length > 1 && e.data && e.data.endsWith('(')) { /* an opening bracket in a speech starts a parenthetical there */
+    const el = els[i], o = caret(el), t = items[i].text; let p = 0; const inNote = items[i].runs.some(r => { const h = o > p && o <= p + r.t.length && isNote(r); p += r.t.length; return h; });
+    if (t[o - 1] === '(' && !inNote && !/[A-Za-z0-9]/.test(t[o - 2] || ' ')) { const [x, y] = splitRuns(items[i].runs, o - 1), z = splitRuns(y, 1)[1]; setRuns(items[i], [...x, ...z]); drawRuns(el, items[i].runs); addParen(i, o - 1); return; }
+  }
   if (items[i].type === 'Dialogue' && items[i].text === '(') { items[i].type = 'Parenthetical'; render(); focusAt(i, 1); touch(); return; }
   if (!e.isComposing && autoType(i)) { touch(); return; }
   if (!e.isComposing) capFirst(el, i);
