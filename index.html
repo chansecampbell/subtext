@@ -1405,16 +1405,19 @@ async function openRecent(r) { /* opens the version last open here, with any edi
     if (!got) { openCopy(r); if (!r.unsynced) toast('Couldn’t check Drive. This is the copy from ' + mine); return; }
     const { own, top } = got;
     if (!top) { openCopy(r); if (!r.unsynced) toast('This script is no longer in its Drive folder. This is the copy kept on this device'); return; }
-    const other = top.id !== r.driveId, td = titleParts(top.name).draft, day = shortDay(top.modifiedTime).split(',')[0], tn = td ? 'Draft ' + td : 'the newer version', label = 'Open ' + tn + ' (edited ' + day + ')';
+    const other = top.id !== r.driveId, td = titleParts(top.name).draft;
+    /* both choices always carry a date, and a time as well if they were edited on the same day */
+    const ownAt = (own && own.modifiedTime) || r.modified || r.updated, hereAt = r.unsynced ? (r.edited || r.updated) : ownAt, d0 = t => shortDay(t).split(',')[0], same = d0(top.modifiedTime) === d0(hereAt), when = t => same ? shortDay(t) : d0(t);
+    const label = (td ? 'Draft ' + td + ', ' : '') + when(top.modifiedTime) + ' (newest)', here = (draft ? 'Draft ' + draft + ', ' : '') + when(hereAt);
     let take = own;
     if (r.unsynced) {
       const clash = own && own.modifiedTime !== r.modified, later = other && new Date(top.modifiedTime) > new Date(r.edited || r.updated) && !passed.has(key, top.modifiedTime);
       if (!clash && !later) { openCopy(r); return; }
-      const a = await ask('There’s a newer version of ' + main + ' on Drive, and this device has changes that never reached Drive', [label, 'Open the changes on this device', 'Cancel'], null, 'Both are kept, whichever you open.');
+      const a = await ask('There’s a newer version of ' + main + ' on Drive, and this device has changes that never reached Drive', [label, here + ' (on this device)', 'Cancel'], null, 'Both are kept, whichever you open.');
       if (a.i === 2) return; if (a.i === 1) { if (other) passed.add(key, top.modifiedTime); openCopy(r); return; }
       await idbPut({ ...r, key: 'u:' + Date.now() + ':' + r.driveId }); await idbDel(r.key); take = top; /* the unsent changes are set aside so opening the Drive version can't replace them */
     } else if (other && !passed.has(key, top.modifiedTime)) {
-      const a = await ask('There’s a newer version of ' + main, [label, 'Open ' + (draft ? 'Draft ' + draft : 'the one I had') + ' (last opened here)', 'Cancel']);
+      const a = await ask('There’s a newer version of ' + main, [label, here + ' (last opened here)', 'Cancel'], null, 'Which one do you want to open?');
       if (a.i === 2) return; if (a.i === 0) take = top; else passed.add(key, top.modifiedTime);
     }
     if (!take) { openCopy(r); toast('This version is no longer on Drive. This is the copy kept on this device'); return; }
