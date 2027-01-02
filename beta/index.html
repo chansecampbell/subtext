@@ -77,6 +77,8 @@ main.desk{background:var(--paper)}
 .t-Parenthetical{margin-left:var(--pl);margin-right:var(--pr);padding-bottom:0}
 .t-Dialogue{margin-left:var(--dl);margin-right:var(--dr)}
 .t-Character.gap,.t-Parenthetical.gap{padding-bottom:.9em}
+@keyframes came{from{background:color-mix(in srgb,var(--ink) 11%,transparent)}to{background:transparent}}
+.p.came,.dual.came{animation:came 2.5s ease-out}
 .t-Dialogue.tight{padding-bottom:0}
 .t-Parenthetical{text-indent:-1ch;padding-left:1ch}
 .t-Transition{text-transform:uppercase;text-align:right;margin-right:6.7%;padding-top:.3em}
@@ -233,7 +235,7 @@ header{display:block;padding:10px 12px 8px}
 #title{flex-direction:row;justify-content:center;align-items:center;gap:7px;max-width:100%}
 #title .tm{flex:0 1 auto;min-width:0}
 #title .dr{flex:none;position:relative;font:500 11px/1.5 var(--ui);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 8px;min-height:0;min-width:0;background:transparent;white-space:nowrap;cursor:pointer}
-#title .dr::before{content:'';position:absolute;inset:-12px -6px}
+#title .dr::before{content:'';position:absolute;inset:-12px -6px -1px}
 #hr{width:44px;justify-content:flex-end}
 #bClose{width:44px;justify-content:flex-start}
 #hl{text-align:center;min-width:0}
@@ -242,7 +244,7 @@ header{display:block;padding:10px 12px 8px}
 #sub #status{flex:0 1 auto;min-width:0;margin:0;font-size:12px}
 #sub #status:not(:empty)::before{content:'\00b7';display:inline-block;margin:0 6px;text-decoration:none}
 #ts:empty + #status::before{display:none!important}
-#sub #status.act{color:var(--ink)}
+#sub #status.act{color:var(--ink);position:relative;z-index:2;padding:3px 0 12px;margin:-3px 0 -12px}
 #sv{display:flex;align-items:center}#sv.hide{display:none}
 #seg{display:inline-flex;flex:none;background:var(--bar);border-radius:999px;padding:3px}
 #seg button{white-space:nowrap}
@@ -290,7 +292,7 @@ header{display:block;padding:10px 12px 8px}
     <div id="hl"><div id="title">subtext</div><div id="sub"><span id="ts"></span><span id="status"></span></div></div>
     <div id="hr">
       <button id="bOpen" class="hide">Open</button>
-      <div id="mw"><button id="bMenu" class="ic" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button><div id="menu" class="hide"><button id="mDl">Download FDX</button><button id="mPdf">Download PDF</button><button id="mFind">Find and replace</button><button id="mHints" class="hide">Hide Tab hints</button><button id="mNew">Start new draft</button><button id="mInstall" class="hide">Install app</button><button id="mSize" class="sep"></button></div></div>
+      <div id="mw"><button id="bMenu" class="ic" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button><div id="menu" class="hide"><button id="mDl">Download FDX</button><button id="mPdf">Download PDF</button><button id="mFind">Find and replace</button><button id="mHints" class="hide">Hide Tab hints</button><button id="mNew">Start new draft</button><button id="mKeep" class="hide"></button><button id="mInstall" class="hide">Install app</button><button id="mSize" class="sep"></button></div></div>
     </div>
   </div>
   <div id="hrow2" class="hide"><div id="seg"><button id="vTitle">Title</button><button id="vScript" class="on">Script</button><button id="vRead">Preview</button></div><div id="sv" class="hide"><button id="bUndo" class="ic" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button id="bRedo" class="ic" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button></div></div>
@@ -337,7 +339,7 @@ header{display:block;padding:10px 12px 8px}
     <p id="note"></p>
   </div>
   <div id="howsheet" class="hide" role="dialog" aria-label="How it works"><div class="hh"><h2>How it works</h2><button class="hx" id="hx" aria-label="Close">✕</button></div><div id="hbody"><ul>
-        <li><b>Open</b> an .fdx from Google Drive or your device. Changes save to Drive on their own, about 10 seconds after you stop typing.</li>
+        <li><b>Open</b> an .fdx from Google Drive or your device. Changes save to Drive on their own, a few seconds after you stop typing. Another device with the same script open catches up by itself, and a PDF called “(latest)” is kept beside it in Drive.</li>
         <li><b>One file per day.</b> Files are named like “NAME - DRAFT 7 - 2026-12-17”. If you open an older one and edit it, the older file is left alone and your changes save to a new copy dated today.</li>
         <li><b>New draft</b> (in the ⋯ menu) makes the next draft number as a new file and updates the title page.</li>
         <li><b>Undo and redo</b> are at the top. Find and replace, PDF and FDX downloads are in the ⋯ menu.</li>
@@ -469,20 +471,20 @@ function setTitle(nm) {
   if (draft) { const b = document.createElement('button'); b.className = 'dr'; b.textContent = 'Draft ' + draft; b.title = 'Change draft number'; b.onclick = e => { e.stopPropagation(); changeDraft(); }; t.appendChild(b); }
   $('ts').textContent = rest.join(' · '); $('ts').title = nm.replace(/\.fdx$/i, '');
 }
-function loadText(text, fname) {
-  const d = new DOMParser().parseFromString(text, 'application/xml');
-  const c = d.querySelector('FinalDraft > Content');
-  if (d.querySelector('parsererror') || !c) { status('That file is not a valid .fdx'); return false; }
-  doc = d; content = c; name = fname; anchor = null; lastRes = null; dirty = false; freshDoc = false; pend = null; editedAt = null; lastSaved = ''; backedUp = false;
-  { const ps = d.querySelector('PageLayout > PageSize'), w = ps && parseFloat(ps.getAttribute('Width')); if (w) { SIZE = w > 8.4 ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; } sizeUi(); } /* the file knows its own paper size and line lengths */
-  items = Array.from(c.children).map(n => {
+const parseItems = c => Array.from(c.children).map(n => {
     { const q = n.tagName === 'DualDialogue' ? n : n.tagName === 'Paragraph' ? Array.from(n.children).find(x => x.tagName === 'DualDialogue') : null; /* Final Draft keeps the pair inside a paragraph; older subtext files didn't */
       if (q) { const d = parseDual(q); if (d) return { node: q, wrap: q === n ? null : n, ro: true, dual: d, label: 'Dual dialogue', dirty: [...d.L, ...d.R].some(x => x.conv) }; return { node: n, ro: true, label: 'Dual dialogue (kept as is, not editable yet)' }; } }
     if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName + ' (kept as is)' };
     const rs = []; Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
     const rn = bracketNotes(rs); return { node: n, type: n.getAttribute('Type') || 'Action', runs: rn, text: txt(rn), align: n.getAttribute('Alignment') || '', dirty: rn !== rs };
   });
-  readNotes();
+function loadText(text, fname) {
+  const d = new DOMParser().parseFromString(text, 'application/xml');
+  const c = d.querySelector('FinalDraft > Content');
+  if (d.querySelector('parsererror') || !c) { status('That file is not a valid .fdx'); return false; }
+  doc = d; content = c; name = fname; anchor = null; lastRes = null; dirty = false; freshDoc = false; pend = null; editedAt = null; lastSaved = ''; backedUp = false;
+  { const ps = d.querySelector('PageLayout > PageSize'), w = ps && parseFloat(ps.getAttribute('Width')); if (w) { SIZE = w > 8.4 ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; } sizeUi(); } /* the file knows its own paper size and line lengths */
+  items = parseItems(c); readNotes();
   if (!items.length) items.push({ node: null, type: 'Scene Heading', runs: [], text: '', align: '', dirty: true });
   if (!(history.state && history.state.e)) history.pushState({ e: 1 }, '');
   $('empty').classList.add('hide'); page.classList.remove('hide'); $('bar').classList.remove('hide'); place();
@@ -1082,11 +1084,12 @@ function setView(v) {
   if (v === 'script' && anchor != null && els[anchor]) requestAnimationFrame(() => { const e = els[anchor]; if (e) document.querySelector('main').scrollTop += e.getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().top - 6; });
 }
 $('vTitle').onclick = () => { if (doc) setView('title'); }; $('vScript').onclick = () => { if (doc) setView('script'); }; $('vRead').onclick = () => { if (doc) setView('read'); };
+let readKeep = null; /* set when the pages are refreshed under someone who's reading: same place, no flash */
 async function buildRead() { /* the pages as they will print: drawn from the same layout the PDF uses */
-  const box = $('readv'); box.textContent = ''; const wait = document.createElement('p'); wait.textContent = 'Setting the pages…'; box.appendChild(wait);
+  const box = $('readv'), keep = readKeep, mn = document.querySelector('main'); readKeep = null; if (keep == null) { box.textContent = ''; const wait = document.createElement('p'); wait.textContent = 'Setting the pages…'; box.appendChild(wait); } else mn.scrollTop = keep;
   const at = anchor != null ? anchor : cur;
   const res = await exportPdf(true); if (view !== 'read') return; lastRes = res; if (!res) { setView('script'); return; } let bi = res.src.findIndex(k => k >= at); if (bi < 0) bi = res.src.length - 1;
-  const NS = 'http://www.w3.org/2000/svg', fam = f => /courierprime/i.test(f) ? "'Courier Prime','Courier New',monospace" : /helvetica/i.test(f) ? 'Helvetica,Arial,sans-serif' : "'Courier New',Courier,monospace"; box.textContent = '';
+  const NS = 'http://www.w3.org/2000/svg', fam = f => /courierprime/i.test(f) ? "'Courier Prime','Courier New',monospace" : /helvetica/i.test(f) ? 'Helvetica,Arial,sans-serif' : "'Courier New',Courier,monospace", was = mn.scrollTop; box.textContent = '';
   for (let pg = 0; pg < res.pages; pg++) {
     const svg = document.createElementNS(NS, 'svg'); const vx = pg === 0 && res.hasTP ? 33 : 48; svg.setAttribute('viewBox', vx + ' 0 ' + (res.W - 48) + ' ' + res.H); /* the title page is cropped evenly around its own centre */ /* crop the empty side margins so the text is as big as it can be */ svg.setAttribute('class', 'rp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Page ' + (pg + 1));
     const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('x', 48); bg.setAttribute('width', res.W - 48); bg.setAttribute('height', res.H); bg.setAttribute('fill', 'none'); svg.appendChild(bg);
@@ -1098,6 +1101,7 @@ async function buildRead() { /* the pages as they will print: drawn from the sam
     });
     box.appendChild(svg);
   }
+  if (keep != null) { mn.scrollTop = was; return; }
   const loc = res.locate(bi), target = box.children[Math.min(box.children.length - 1, Math.max(0, loc.pg))]; if (target && bi) { const m = document.querySelector('main'); m.scrollTop += target.getBoundingClientRect().top - m.getBoundingClientRect().top + Math.max(0, loc.y - 3) / res.H * target.getBoundingClientRect().height - 6; }
 }
 function draftBump(d, n, keep) { /* the draft line after a new draft: null when it holds text we don't recognise */
@@ -1122,6 +1126,7 @@ const hideDlg = () => $('dlg').classList.add('hide');
 function closeFile() {
   clearTimeout(lsT); if (dirty && LK) idbDel(LK).catch(() => {}); /* changes the user chose to discard shouldn't come back from the device copy */
   if (F.open) fClose(); clearTimeout(H.t); H.stack = []; H.i = -1;
+  clearTimeout(SY.t); clearTimeout(PDFK.t); Object.assign(PDFK, { due: false, id: '', key: '', dir: '' }); SY.told = false;
   doc = null; items = []; drive = null; pend = null; editedAt = null; dirty = false; clearTimeout(timer); els = [];
   page.classList.add('hide'); $('bar').classList.add('hide'); $('empty').classList.remove('hide');
   ['sv', 'bOpen', 'readv'].forEach(k => $(k).classList.add('hide')); document.querySelector('header').classList.add('hide'); $('hrow2').classList.add('hide'); $('tpv').classList.add('hide'); view = 'script'; document.querySelector('main').classList.remove('desk');
@@ -1134,7 +1139,8 @@ function guard(next) {
   $('dDisc').onclick = () => { dirty = false; hideDlg(); next(); };
   $('dKeep').onclick = hideDlg;
 }
-$('bClose').onclick = () => guard(closeFile);
+const shut = async () => { if (PDFK.due && drive && !dirty && navigator.onLine) { lastKey = 0; ovShow('Updating the PDF…'); await Promise.race([pdfKeep(), new Promise(r => setTimeout(r, 6000))]); ovHide(); } closeFile(); };
+$('bClose').onclick = () => guard(shut);
 function widths() { /* line lengths in characters, from the indents saved in the file (Final Draft's font is a hair over 7pt a character). Paper size doesn't change them */
   const get = (ty, l, r, f) => { let L = l, R = r, F = f || 0; const es = doc && Array.from(doc.documentElement.children).find(x => x.tagName === 'ElementSettings' && x.getAttribute('Type') === ty), sp = es && es.querySelector('ParagraphSpec');
     if (sp) { const a = parseFloat(sp.getAttribute('LeftIndent')), b = parseFloat(sp.getAttribute('RightIndent')), c = parseFloat(sp.getAttribute('FirstIndent')); if (b - a > 1 && b - a < 6.4) { L = a; R = b; F = c || 0; } } return [Math.floor((R - L) * 72 / 7.01), Math.floor((R - L - Math.min(0, F)) * 72 / 7.01)]; };
@@ -1424,7 +1430,7 @@ async function localSave() {
   clearTimeout(lsT); if (!doc || !window.indexedDB) return;
   try {
     const xml = build(), key = drive ? 'd:' + drive.id : (freshDoc ? 'n:' : 'l:') + name;
-    await idbPut({ key, name, xml, driveId: drive ? drive.id : '', parent: drive ? drive.parent : '', modified: drive ? drive.modified : '', mime: drive ? drive.mime : '', updated: Date.now(), edited: editedAt, pend: pend, unsynced: !!(dirty && drive), fresh: !!freshDoc, dirtyLocal: !!(dirty && !drive && !freshDoc) });
+    await idbPut({ key, name, xml, driveId: drive ? drive.id : '', parent: drive ? drive.parent : '', modified: drive ? drive.modified : '', mime: drive ? drive.mime : '', updated: Date.now(), edited: editedAt, pend: pend, unsynced: !!(dirty && drive), base: dirty && drive ? drive.base : '', fresh: !!freshDoc, dirtyLocal: !!(dirty && !drive && !freshDoc) });
     if (LK && LK !== key) idbDel(LK).catch(() => {}); LK = key;
     const all = await idbAll(); all.sort((a, b) => b.updated - a.updated).slice(8).forEach(r => { if (!r.unsynced && !r.fresh) idbDel(r.key).catch(() => {}); });
   } catch (e) {}
@@ -1494,16 +1500,17 @@ async function openRecent(r) { /* opens the version last open here, with any edi
 function openCopy(r) { /* the copy kept on this device */
   if (!loadText(r.xml, r.name)) return;
   if (r.driveId) {
-    setDrive({ id: r.driveId, name: r.name, parent: r.parent, modified: r.modified, mime: r.mime });
+    setDrive({ id: r.driveId, name: r.name, parent: r.parent, modified: r.modified, mime: r.mime, base: r.unsynced ? r.base || '' : r.xml, top: null });
     if (r.unsynced) { touch(); editedAt = r.edited || new Date(r.updated).toISOString(); drive.restored = true; toast('Restored your changes from this device'); if (!navigator.onLine) status('Offline · saved on this device only'); } else status(savedText(r.modified) || '');
   } else if (r.fresh && r.pend) { freshDoc = true; pend = r.pend; dirty = true; editedAt = r.edited || new Date(r.updated).toISOString(); status(navigator.onLine ? 'Tap here to upload to Drive' : 'Offline · saved on this device only'); }
   else if (r.fresh) { freshDoc = true; dirty = true; status('Not saved yet. Tap here to save'); }
   else if (r.dirtyLocal) { dirty = true; status('Unsaved changes'); }
   LK = r.key;
 }
+let firstEdit = 0, lastKey = 0;
 function touch() {
-  localSoon(); histSoon(); dirty = true; edits++; editedAt = new Date().toISOString(); status(!navigator.onLine && (drive || pend) ? 'Offline · saved on this device only' : 'Unsaved changes'); clearTimeout(timer);
-  if ((drive && !drive.hold) || pend) timer = setTimeout(() => { if (!navigator.onLine) status('Offline · saved on this device only'); else if (token && Date.now() < tokenExp) save(true); else status(pend ? 'Tap here to upload to Drive' : 'Tap here to reconnect to Drive'); }, 10000);
+  if (!dirty) firstEdit = Date.now(); lastKey = Date.now(); localSoon(); histSoon(); dirty = true; edits++; editedAt = new Date().toISOString(); status(!navigator.onLine && (drive || pend) ? 'Offline · saved on this device only' : 'Unsaved changes'); clearTimeout(timer);
+  if ((drive && !drive.hold) || pend) timer = setTimeout(() => { if (!navigator.onLine) status('Offline · saved on this device only'); else if (token && Date.now() < tokenExp) save(true); else status(pend ? 'Tap here to upload to Drive' : 'Tap here to reconnect to Drive'); }, Date.now() - firstEdit > 30000 ? 900 : 6000);
 }
 /* ---- naming: PROJECT - DRAFT 8 - 2026-12-16 (one working file per day; earlier days are never overwritten) ---- */
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -1528,8 +1535,8 @@ async function putContent(h, id, xml, mime) {
   if (!r.ok) throw new Error('save ' + r.status); return (await r.json()).modifiedTime;
 }
 function setDrive(o) {
-  const p = parseName(o.name); drive = { id: o.id, name: o.name, stem: p.stem, date: p.date, parent: o.parent || '', modified: o.modified || '', mime: mimeFor(o.mime, o.name), todayId: o.todayId || '', hold: false };
-  name = o.name; setTitle(o.name); localSoon();
+  const p = parseName(o.name); drive = { id: o.id, name: o.name, stem: p.stem, date: p.date, base: o.base != null ? o.base : drive && drive.id === o.id ? drive.base : '', top: o.top != null ? o.top : drive ? drive.top : null, parent: o.parent || '', modified: o.modified || '', mime: mimeFor(o.mime, o.name), todayId: o.todayId || '', hold: false };
+  name = o.name; setTitle(o.name); localSoon(); syncStart(true);
 }
 function ask(msg, btns, def, note) {
   return new Promise(res => {
@@ -1539,8 +1546,13 @@ function ask(msg, btns, def, note) {
     $('ask').classList.remove('hide'); if (def != null) inp.focus();
   });
 }
+let saving = false;
 async function save(auto) {
   if (!doc) return;
+  if (saving) { clearTimeout(timer); timer = setTimeout(() => save(auto), 1200); return; } /* never two saves at once */
+  saving = true; try { await saveNow(auto); } finally { saving = false; }
+}
+async function saveNow(auto) {
   if (freshDoc) return pend ? pendSave(auto) : auto ? null : firstSave();
   if (drive && !dirty) return; /* nothing new to save */
   const v = edits; if (drive) tpDate(editDay()); const xml = build();
@@ -1550,13 +1562,14 @@ async function save(auto) {
   }
   if (!auto) drive.hold = false;
   if (!navigator.onLine) { status('Offline · saved on this device only'); return; }
-  const D = editDay(), finish = () => { if (edits === v) { dirty = false; editedAt = null; status('Saved ' + hhmm(new Date())); } else status('Unsaved changes'); };
+  const D = editDay(), finish = () => { if (drive) { drive.base = xml; drive.top = true; } pdfSoon(); if (edits === v) { dirty = false; editedAt = null; status('Saved ' + hhmm(new Date())); } else status('Unsaved changes'); };
   try {
     status('Saving…'); const h = { Authorization: 'Bearer ' + await getToken() }; let note = '';
     if (drive.date !== D) {
       /* older or original file: never overwrite it, work in a file for the day of the edit */
       const nm = fileName(drive.stem, D, 1), ex = await findByName(h, nm, drive.parent);
       let to = nm, over = null;
+      if (ex.length && drive.top) { const r = await mergeWith(h, ex[0].id, v); if (r) return; } /* another device already started today's file from this same version */
       if (ex.length) {
         if (auto && !drive.restored) { drive.hold = true; status("Today's version already exists. Tap here to choose"); return; }
         const a = auto ? { i: 1 } : await ask("A version of this draft for that day already exists.", ["Overwrite it", 'Save as a second copy', 'Cancel']);
@@ -1569,14 +1582,109 @@ async function save(auto) {
     }
     const m = await (await fetch(`${API}/files/${drive.id}?fields=modifiedTime`, { headers: h })).json();
     if (m.modifiedTime !== drive.modified) {
+      if (await mergeWith(h, drive.id, v)) return;
       /* the file changed in Drive since this copy was opened (another device): never overwrite, keep both */
       let k = 2; while ((await findByName(h, fileName(drive.stem, D, k), drive.parent)).length) k++;
       const to = fileName(drive.stem, D, k), c = await createDriveFile(h, drive.parent, to, xml);
       setDrive({ id: c.id, name: c.name, parent: (c.parents || [])[0] || drive.parent, modified: c.modifiedTime, mime: c.mimeType }); finish();
-      toast('Drive had a newer version from another device. Yours is saved separately as “' + to.replace(/\.fdx$/, '') + '”. Both are kept'); return;
+      toast('The same lines were changed on another device. Yours is saved separately as “' + to.replace(/\.fdx$/, '') + '”. Both are kept'); return;
     }
     drive.modified = await putContent(h, drive.id, xml, drive.mime); finish();
   } catch (err) { status('Save failed. Tap here to retry'); }
+}
+/* ---------- your devices keep up with each other ----------
+   While a script from Drive is open, subtext looks for changes every few seconds. Nothing new typed here: the other device's version slides in, with the page and cursor held still.
+   Typed on both: the two sets of edits are joined when they're in different places. If they touch the same lines, both versions are kept as separate files. */
+const sameKey = it => { if (it.dual) return 'D' + [...it.dual.L, ...it.dual.R].map(sameKey).join('~') + '/' + it.dual.L.length; if (it.ro) return 'R' + (it.node ? new XMLSerializer().serializeToString(it.node) : '');
+  const sn = splitNotes(it.runs.filter(r => !(isNote(r) && r.t === PH))), t = sn.runs.map(r => r.s + '\u0001' + r.t).join('\u0002'), up = CAPS.has(it.type) ? t.toUpperCase() : it.type === 'Dialogue' ? t.replace(/\u0001(.)/, (m, c) => '\u0001' + c.toUpperCase()) : t;
+  return it.type + '|' + (it.align || '') + '|' + up + '|' + sn.notes.map(n => txt(n.runs).trim() + '@' + n.pos).join('\u0003'); };
+function peek(text) { /* read a file into items without opening it */
+  const keep = [doc, content, items, SN.list, SN.extra]; try { const d = new DOMParser().parseFromString(text, 'application/xml'), c = d.querySelector('FinalDraft > Content'); if (d.querySelector('parsererror') || !c) return null; doc = d; content = c; items = parseItems(c); readNotes(); const tp = d.querySelector('FinalDraft > TitlePage > Content'); return { items, tp: tp ? tp.textContent.replace(/\s+/g, ' ').trim() : '' }; }
+  finally { [doc, content, items, SN.list, SN.extra] = keep; }
+}
+function hunks(a, b) { /* which runs of lines changed between two versions: [from, to) in a, [from, to) in b. null if too different to compare */
+  let p = 0, q = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++; while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  const A = a.slice(p, a.length - q), B = b.slice(p, b.length - q), n = A.length, m = B.length, out = []; if (!n && !m) return out; if (n * m > 4e6) return null;
+  const T = new Uint16Array((n + 1) * (m + 1)), w = m + 1; for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i * w + j] = A[i] === B[j] ? T[(i + 1) * w + j + 1] + 1 : Math.max(T[(i + 1) * w + j], T[i * w + j + 1]);
+  let i = 0, j = 0, h = null; while (i < n || j < m) { if (i < n && j < m && A[i] === B[j]) { h = null; i++; j++; continue; } if (!h) out.push(h = [p + i, p + i, p + j, p + j]); if (j >= m || (i < n && T[(i + 1) * w + j] >= T[i * w + j + 1])) h[1] = p + ++i; else h[3] = p + ++j; }
+  return out;
+}
+function join3(base, mine, theirs) { /* their version with my changed lines put in, or null if we both changed the same place */
+  const kb = base.map(sameKey), km = mine.map(sameKey), kt = theirs.map(sameKey), hm = hunks(kb, km), ht = hunks(kb, kt); if (!hm || !ht) return null;
+  for (const x of hm) for (const y of ht) if (x[0] <= y[1] && y[0] <= x[1]) return null; /* overlapping, or right next to each other: too close to call */
+  const out = []; let at = 0, k = 0; const shift = i => { let d = 0; for (const y of ht) if (y[1] <= i) d += (y[3] - y[2]) - (y[1] - y[0]); return i + d; };
+  for (const x of hm) { const f = shift(x[0]); while (at < f) out.push({ it: theirs[at++] }); for (let j = x[2]; j < x[3]; j++) out.push({ it: mine[j], mine: true }); at = shift(x[1]); }
+  while (at < theirs.length) out.push({ it: theirs[at++] }); return out;
+}
+const busy = () => !$('ask').classList.contains('hide') || !$('dlg').classList.contains('hide') || F.open || composing || opening;
+let composing = false; page.addEventListener('compositionstart', () => { composing = true; }); page.addEventListener('compositionend', () => { composing = false; });
+function slideIn(text, meta, joined) { /* swap in another version of the open script without losing the place on the page */
+  const m = document.querySelector('main'), V = view, had = document.activeElement === page, off = had && els[cur] ? caret(els[cur]) : 0, old = items.map(sameKey), set = new Set(old), ci = cur; let ti = null, gap = 0;
+  if (V === 'script') { ti = topItem(); if (ti != null) gap = els[ti].getBoundingClientRect().top - m.getBoundingClientRect().top; } else if (V === 'read') readKeep = m.scrollTop;
+  const was = drive, mine = joined && joined.map(o => o.mine ? o.it : null), id = meta.id || was.id;
+  if (!loadText(text, meta.name || was.name)) return false;
+  if (joined) { items = joined.map((o, k) => mine[k] ? { ...mine[k], node: null, wrap: null, dirty: true, dual: mine[k].dual ? { L: mine[k].dual.L.map(q => ({ ...q, node: null })), R: mine[k].dual.R.map(q => ({ ...q, node: null })) } : undefined } : items[o.at]); render(); histReset(); }
+  drive = was; setDrive({ id, name: meta.name || was.name, parent: meta.parent || was.parent, modified: meta.modifiedTime, mime: meta.mimeType || was.mime, base: text, top: true });
+  const now = items.map(sameKey), find = k => { if (k == null) return null; for (let d = 0; d < Math.max(now.length, old.length); d++) for (const q of [k + d, k - d]) if (q >= 0 && q < now.length && now[q] === old[k]) return q; return Math.min(k, now.length - 1); };
+  const c = find(ci); if (V === 'script' && had && c != null) focusAt(c, Math.min(off, (items[c].text || '').length)); else if (c != null) cur = c;
+  const t = find(ti); if (V === 'read') setView('read'); else if (V === 'title') setView('title'); else if (t != null && els[t]) m.scrollTop += els[t].getBoundingClientRect().top - m.getBoundingClientRect().top - gap;
+  const fresh = now.map((q, k) => set.has(q) ? -1 : k).filter(k => k >= 0); if (fresh.length < now.length * .4) fresh.forEach(k => { if (els[k]) { els[k].classList.add('came'); setTimeout(() => { const e = els[k]; if (e) e.classList.remove('came'); }, 2600); } });
+  buildBar(); return true;
+}
+async function fetchText(h, id) { const r = await fetch(`${API}/files/${id}?alt=media`, { headers: h }); if (!r.ok) throw new Error('read ' + r.status); return r.text(); }
+async function fileMeta(h, id) { const r = await fetch(`${API}/files/${id}?fields=id,name,modifiedTime,mimeType,parents,trashed`, { headers: h }); if (r.status === 404) return null; if (!r.ok) throw new Error('meta ' + r.status); return r.json(); }
+async function mergeWith(h, id, v) { /* both devices have edits: join them if they're in different places. true if it was dealt with */
+  if (!drive.base || TP.dirty) return false; const here = drive.id, f = await fileMeta(h, id); if (!f || f.trashed) return false; const text = await fetchText(h, id);
+  for (let k = 0; composing && k < 20; k++) await new Promise(r => setTimeout(r, 250));
+  if (!doc || !drive || drive.id !== here || composing) return false; const b = peek(drive.base), t = peek(text); if (!b || !t) return false;
+  const plain = x => x.replace(/\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}|\d{1,2}(st|nd|rd|th)? [A-Z][a-z]+ \d{4}/g, ''), mt = plain((peek(build()) || b).tp); if (mt !== plain(b.tp) && mt !== plain(t.tp)) return false; /* title page edited here too: keep both files */
+  const at = new Map(t.items.map((it, k) => [it, k])), j = join3(b.items, items, t.items); if (!j) return false; j.forEach(o => { if (!o.mine) o.at = at.get(o.it); });
+  const e = edits, day = editedAt; if (!slideIn(text, f, j)) return false; dirty = true; editedAt = day; const xml = build(); drive.modified = await putContent(h, drive.id, xml, drive.mime); drive.base = xml; pdfSoon();
+  if (edits === e) { dirty = false; editedAt = null; status('Saved ' + hhmm(new Date())); } else status('Unsaved changes'); toast('Joined with the edits from your other device'); return true;
+}
+const SY = { t: 0, n: 0, quiet: 0 };
+const syncStart = now => { clearTimeout(SY.t); SY.n = 0; SY.quiet = Date.now(); SY.t = setTimeout(syncTick, now ? 3000 : 250); };
+async function syncTick() {
+  clearTimeout(SY.t); if (!doc || !drive) return; const idle = Date.now() - Math.max(SY.quiet, lastKey) > 9e5; SY.t = setTimeout(syncTick, idle ? 45000 : 8000); /* slower once nothing has happened for 15 minutes */
+  if (document.visibilityState !== 'visible' || !navigator.onLine || saving || dirty || drive.hold || busy() || freshDoc) return;
+  if (!(token && Date.now() < tokenExp)) { if (!/stay in sync/.test($('status').textContent)) status('Tap here to stay in sync'); return; }
+  const id = drive.id, e = edits, still = () => doc && drive && drive.id === id && edits === e && !dirty && !saving && !busy() && !(view === 'title' && $('tpv').contains(document.activeElement));
+  try {
+    const h = { Authorization: 'Bearer ' + token }, f = await fileMeta(h, id); if (!still() || !f || f.trashed) return;
+    if (new Date(f.modifiedTime) > new Date(drive.modified)) {
+      const text = await fetchText(h, id); if (!still()) return; SY.quiet = Date.now();
+      if (text === drive.base) { drive.modified = f.modifiedTime; return; } if (slideIn(text, f)) { const el = lastSaved = 'Saved ' + hhmm(new Date(f.modifiedTime)); status(el); if (!SY.told) { SY.told = true; toast('Updated from your other device'); } } return;
+    }
+    if (SY.n++ % 4 === 0) { /* now and then: has another device moved on to a newer dated file? */
+      const { top } = await latestOf(h, { name: drive.name, driveId: id, parent: drive.parent }); if (!top || !still()) return;
+      if (top.id === id) { if (drive.top == null) pdfCheck(h); drive.top = true; return; } if (drive.top == null) drive.top = false; if (!drive.top) return;
+      if (titleParts(top.name).draft === titleParts(drive.name).draft && !/\(\d+\)\.fdx$/i.test(top.name) && new Date(top.modifiedTime) > new Date(drive.modified)) { const text = await fetchText(h, top.id); if (!still()) return; SY.quiet = Date.now(); if (slideIn(text, top)) { status('Saved ' + hhmm(new Date(top.modifiedTime))); toast('Moved to today’s file, started on your other device'); } }
+    }
+  } catch (err) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && doc && drive) { SY.n = 0; syncTick(); } }); addEventListener('focus', () => { if (doc && drive) syncTick(); }); addEventListener('online', () => { if (doc && drive && !dirty) syncTick(); });
+/* ---------- one PDF per project, kept up to date next to the script, so Drive can show it ---------- */
+const PDFK = { t: 0, due: false, id: '', key: '', dir: '' }, pdfOn = () => { try { return localStorage.getItem('preview-pdfkeep') !== 'off'; } catch (e) { return true; } };
+function pdfSoon() { if (!drive || !pdfOn()) return; PDFK.due = true; clearTimeout(PDFK.t); PDFK.t = setTimeout(pdfKeep, 15000); }
+const pdfFind = async (h, key, dir) => { const q = "appProperties has { key='subtextPdf' and value='" + qs(key) + "' } and trashed=false" + (dir ? " and '" + dir + "' in parents" : ''), r = await fetch(`${API}/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)`, { headers: h }); if (!r.ok) throw new Error('pdf ' + r.status); return ((await r.json()).files || [])[0] || null; };
+const pdfKey = () => titleParts(drive.name).main.toUpperCase().slice(0, 60);
+async function pdfCheck(h) { /* on opening the latest version: make the PDF if it's missing or older than the script */
+  if (!pdfOn() || !drive) return; try { const d = drive, f = await pdfFind(h, pdfKey(), d.parent); if (drive === d && (!f || new Date(f.modifiedTime) < new Date(d.modified))) pdfSoon(); } catch (e) {}
+}
+async function pdfKeep() {
+  if (!PDFK.due || !drive || !doc || !pdfOn()) return; if (!navigator.onLine || !(token && Date.now() < tokenExp)) return;
+  if (Date.now() - lastKey < 9000 || saving || dirty) { clearTimeout(PDFK.t); PDFK.t = setTimeout(pdfKeep, 8000); return; } /* wait for a pause in the writing */
+  PDFK.due = false; const main = titleParts(drive.name).main, key = pdfKey(), dir = drive.parent, nm = main + ' (latest).pdf', h = { Authorization: 'Bearer ' + token };
+  try {
+    const blob = await exportPdf('blob'); if (!blob) return; if (PDFK.dir !== dir) PDFK.id = '';
+    let id = PDFK.id; if (!id) { const f = await pdfFind(h, key, dir); id = f ? f.id : ''; }
+    else if (PDFK.key !== key) await fetch(`${API}/files/${id}`, { method: 'PATCH', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm, appProperties: { subtextPdf: key } }) }); /* the project was renamed */
+    if (id) { const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=id`, { method: 'PATCH', headers: { ...h, 'Content-Type': 'application/pdf' }, body: blob }); if (r.status === 404) id = ''; else if (!r.ok) throw new Error('pdf ' + r.status); }
+    if (!id) { const b = 'subtextpdf', meta = { name: nm, mimeType: 'application/pdf', appProperties: { subtextPdf: key } }; if (dir) meta.parents = [dir];
+      const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { ...h, 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob(['--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + b + '\r\nContent-Type: application/pdf\r\n\r\n', blob, '\r\n--' + b + '--']) });
+      if (!r.ok) throw new Error('pdf ' + r.status); id = (await r.json()).id; toast('“' + main + ' (latest)” is now next to your script in Drive, as a PDF'); }
+    Object.assign(PDFK, { id, key, dir });
+  } catch (e) { PDFK.due = true; }
 }
 function driveReady() { return !!(CONFIG.CLIENT_ID && CONFIG.API_KEY); }
 async function pickFolder(t) {
@@ -1598,7 +1706,7 @@ async function createIn(h, parent, xml) {
   const stem = parseName(name).stem, day = parseName(name).date || editDay();
   let nm = name, k = 1; while ((await findByName(h, nm, parent)).length) nm = fileName(stem, day, ++k);
   const c = await createDriveFile(h, parent, nm, xml);
-  setDrive({ id: c.id, name: c.name, parent: (c.parents || [])[0] || parent, modified: c.modifiedTime, mime: c.mimeType }); freshDoc = false; pend = null;
+  setDrive({ id: c.id, name: c.name, parent: (c.parents || [])[0] || parent, modified: c.modifiedTime, mime: c.mimeType, base: xml, top: true }); freshDoc = false; pdfSoon(); pend = null;
   return c.name;
 }
 async function pendSave(auto) { /* a script made offline: upload it to the chosen folder */
@@ -1688,7 +1796,7 @@ async function newDraft() {
     const stem = nameFor(n), nm = fileName(stem, today(), 1);
     if ((await findByName(h, nm, drive.parent)).length) { status(nm + ' already exists'); return; }
     const tpRes = bumpDraft(n); const c = await copyTo(h, drive.id, nm), mt = await putContent(h, c.id, build(), mimeFor(c.mimeType, nm));
-    setDrive({ id: c.id, name: nm, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); dirty = false; status('Saved ' + hhmm(new Date())); toast('Started ' + nm.replace(/\.fdx$/, '') + (tpRes === 'ok' ? '' : tpRes === 'unrecognised' ? '. Title page draft line left as it was' : '')); page.classList.remove('turn'); void page.offsetWidth; page.classList.add('turn'); setTimeout(() => page.classList.remove('turn'), 800);
+    setDrive({ id: c.id, name: nm, parent: (c.parents || [])[0] || drive.parent, modified: mt, mime: c.mimeType }); drive.base = build(); drive.top = true; pdfSoon(); dirty = false; status('Saved ' + hhmm(new Date())); toast('Started ' + nm.replace(/\.fdx$/, '') + (tpRes === 'ok' ? '' : tpRes === 'unrecognised' ? '. Title page draft line left as it was' : '')); page.classList.remove('turn'); void page.offsetWidth; page.classList.add('turn'); setTimeout(() => page.classList.remove('turn'), 800);
   } catch (err) { TP.f.draft = oldDraft; TP.dirty = oldDirty; if (view === 'title') fillTP(); status('Could not start the new draft'); }
 }
 const TICK = '<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.6C4.2 9.8 5.2 11 6.2 12.6C8.4 8.6 11 5.6 13.6 3.4"/></svg>';
@@ -1746,7 +1854,7 @@ function recorder(raw, R) { /* wraps the PDF so the same drawing can also fill t
 }
 async function exportPdf(asked) {
   const reading = asked === true;
-  if (!doc) return; if (!reading) { $('menu').classList.add('hide'); status('Making PDF…'); }
+  const quiet = asked === 'blob'; if (!doc) return; if (!reading && !quiet) { $('menu').classList.add('hide'); status('Making PDF…'); }
   try {
     for (const src of ['../vendor/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']) { if (window.jspdf) break; try { await loadScript(src); } catch (e) {} }
     if (!window.jspdf) throw new Error('the PDF library didn’t load');
@@ -1813,11 +1921,13 @@ async function exportPdf(asked) {
       });
     });
     if (reading) return { src, hasTP, ops: R.ops, W, H, pages: R.pg + 1, blockOf: svgIdx => { const k = svgIdx - (hasTP ? 1 : 0); return k <= 0 ? 0 : (pages[k] && pages[k][0] ? pages[k][0].i : 0); }, locate: bi => { for (let k = 0; k < pages.length; k++) for (const sg of pages[k]) if (sg.i >= bi) return { pg: k + (hasTP ? 1 : 0), y: TOP + sg.row * 12 }; return { pg: pages.length - 1 + (hasTP ? 1 : 0), y: TOP }; }, blockAt: (svgIdx, y) => { const k = svgIdx - (hasTP ? 1 : 0); if (k < 0 || !pages[k] || !pages[k].length) return 0; for (const sg of pages[k]) if (TOP + (sg.row + (sg.to - sg.from || 1)) * 12 > y) return sg.i; return pages[k][pages[k].length - 1].i; }, blockPage: bi => { const k = pages.findIndex(pg => pg.some(sg => sg.i >= bi)); return (k < 0 ? 0 : k) + (hasTP ? 1 : 0); } };
+    if (quiet) return pdf.output('blob');
     pdf.save(name.replace(/\.fdx$/i, '') + '.pdf'); flash('PDF downloaded');
-  } catch (err) { console.error(err); flash((reading ? 'Could not set the pages: ' : 'Could not make the PDF: ') + String(err && err.message || err).slice(0, 90)); }
+  } catch (err) { console.error(err); if (quiet) return null; flash((reading ? 'Could not set the pages: ' : 'Could not make the PDF: ') + String(err && err.message || err).slice(0, 90)); }
 }
+$('mKeep').onclick = () => { const on = !pdfOn(); try { localStorage.setItem('preview-pdfkeep', on ? 'on' : 'off'); } catch (e) {} $('menu').classList.add('hide'); if (on) pdfSoon(); toast(on ? 'A PDF of the latest version will be kept next to your script in Drive' : 'The PDF in Drive won’t be updated any more'); };
 $('mHints').onclick = () => { try { localStorage.setItem('preview-hints', HINTS() ? 'off' : 'on'); } catch (e) {} $('menu').classList.add('hide'); hintUpdate(false); toast(HINTS() ? 'Tab hints on' : 'Tab hints off'); };
-$('bMenu').onclick = e => { e.stopPropagation(); $('mHints').classList.toggle('hide', !dkOn()); $('mHints').textContent = HINTS() ? 'Hide Tab hints' : 'Show Tab hints'; $('mNew').classList.toggle('hide', !(drive || pend)); sizeUi(); $('menu').classList.toggle('hide'); };
+$('bMenu').onclick = e => { e.stopPropagation(); $('mHints').classList.toggle('hide', !dkOn()); $('mHints').textContent = HINTS() ? 'Hide Tab hints' : 'Show Tab hints'; $('mNew').classList.toggle('hide', !(drive || pend)); $('mKeep').classList.toggle('hide', !drive); $('mKeep').textContent = 'PDF in Drive: ' + (pdfOn() ? 'on' : 'off'); sizeUi(); $('menu').classList.toggle('hide'); };
 $('mNew').onclick = newDraft; $('title').onclick = renameFile; $('eNew').onclick = () => newScript();
 $('mPdf').onclick = () => exportPdf();
 document.addEventListener('click', e => { if (!e.target.closest('#mw')) $('menu').classList.add('hide'); });
@@ -1837,7 +1947,7 @@ function downloadFdx() {
   if (!drive) { freshDoc = false; dirty = false; status('Downloaded ' + hhmm(new Date())); toast('Downloaded ' + name); } else toast('Downloaded ' + name);
 }
 $('mDl').onclick = downloadFdx;
-$('status').onclick = () => { if (!doc) return; if (!navigator.onLine) { toast('Not synced to Drive yet. Download a copy for a backup'); return; } if ($('status').classList.contains('act')) save(); };
+$('status').onclick = () => { if (!doc) return; if (!navigator.onLine) { toast('Not synced to Drive yet. Download a copy for a backup'); return; } if (/stay in sync/.test($('status').textContent)) { getToken().then(() => { status(lastSaved || 'Saved'); SY.n = 0; syncTick(); }, () => {}); return; } if ($('status').classList.contains('act')) save(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && doc && dirty && drive && !drive.hold && token && Date.now() < tokenExp) { clearTimeout(timer); save(true); } });
 
 /* ---------- Google Drive ---------- */
@@ -1884,7 +1994,7 @@ async function openDrive(id) {
     if (!loadText(text, m.name)) return;
     const par = (m.parents || [])[0] || '', pn = parseName(m.name); let todayId = '';
     if (pn.date !== today()) { try { const ex = await findByName(h, fileName(pn.stem, today(), 1), par); todayId = ex[0] ? ex[0].id : ''; } catch (e) {} }
-    setDrive({ id, name: m.name, parent: par, modified: m.modifiedTime, mime: m.mimeType, todayId });
+    setDrive({ id, name: m.name, parent: par, modified: m.modifiedTime, mime: m.mimeType, todayId, base: text, top: null });
     status(savedText(m.modifiedTime) || 'Opened');
   } catch (err) { status('Could not open that file'); } finally { ovHide(); }
 }
