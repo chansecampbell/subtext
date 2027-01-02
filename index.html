@@ -98,7 +98,7 @@ main.desk{background:var(--paper)}
 #fmt button.on{background:var(--onacc);color:var(--accent)}
 #pill #bTab{background:var(--onacc);color:var(--accent);min-width:104px;min-height:46px;font-size:16px;font-weight:700;line-height:1.1}
 #bTab .sub{display:block;font-size:11px;font-weight:500;opacity:.7}
-[data-s=Note]{color:var(--mute);background:rgba(128,128,128,.14);border-radius:3px}
+[data-s=Note]{text-transform:none;font-weight:400;font-style:normal;text-decoration:none;color:var(--mute);background:rgba(128,128,128,.14);border-radius:3px}
 #fmt .nb{display:grid;place-items:center}#fmt .nb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #types{position:absolute;left:0;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px;min-width:170px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 #pill #types button{width:100%;text-align:left;color:var(--ink);min-height:40px;padding:8px 12px;border-radius:10px;font-size:14px}
@@ -342,6 +342,7 @@ header{display:block;padding:10px 12px 8px}
         <li><b>New draft</b> (in the ⋯ menu) makes the next draft number as a new file and updates the title page.</li>
         <li><b>Undo and redo</b> are at the top. Find and replace, PDF and FDX downloads are in the ⋯ menu.</li>
         <li><b>Rename</b> by tapping the script's name at the top.</li>
+        <li><b>Notes.</b> Press Ctrl+/ (Cmd+/ on a Mac) or the note button to add a note, or to turn selected lines into one. Notes never print, and Final Draft 12 and later reads them as ScriptNotes.</li>
         <li><b>Offline.</b> A copy of whatever you're editing is kept on this device, so it survives a closed tab, a flat battery or no signal. Recent projects appear on this screen, and tapping one opens the version you had last. If Drive has a newer one, you're asked which to open. Changes sync to Drive when you're back online (tap the status line once if it asks). The file is dated by the day you made the edits. If the same file changed on another device meanwhile, nothing is overwritten: yours is saved beside it with (2) after the name, and you keep both. Install it from your browser's menu (or the link here) to use it like an app. On iPhone or Mac Safari use Share, then Add to Home Screen or Dock.</li>
       </ul></div></div>
   <div id="page" class="hide" contenteditable="true" spellcheck="true"></div>
@@ -448,7 +449,7 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
 /* ---------- load / parse ---------- */
 function paraData(p) {
   const rs = []; Array.from(p.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
-  const rn = bracketNotes(rs); return { node: p, type: p.getAttribute('Type') || 'Dialogue', runs: rn, text: txt(rn) };
+  const rn = bracketNotes(rs); return { node: p, type: p.getAttribute('Type') || 'Dialogue', runs: rn, text: txt(rn), conv: rn !== rs };
 }
 function parseDual(n) { /* the two speakers: everything up to the second Character is the left side */
   const L = [], R = []; let side = L, seen = 0;
@@ -475,11 +476,13 @@ function loadText(text, fname) {
   doc = d; content = c; name = fname; anchor = null; lastRes = null; dirty = false; freshDoc = false; pend = null; editedAt = null; lastSaved = ''; backedUp = false;
   { const ps = d.querySelector('PageLayout > PageSize'), w = ps && parseFloat(ps.getAttribute('Width')); if (w) { SIZE = w > 8.4 ? 'letter' : 'a4'; LINES = SIZE === 'a4' ? 58 : 54; } sizeUi(); } /* the file knows its own paper size and line lengths */
   items = Array.from(c.children).map(n => {
-    if (n.tagName === 'DualDialogue') { const d = parseDual(n); if (d) return { node: n, ro: true, dual: d, label: 'Dual dialogue' }; }
-    if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName === 'DualDialogue' ? 'Dual dialogue (kept as is, not editable yet)' : n.tagName + ' (kept as is)' };
+    { const q = n.tagName === 'DualDialogue' ? n : n.tagName === 'Paragraph' ? Array.from(n.children).find(x => x.tagName === 'DualDialogue') : null; /* Final Draft keeps the pair inside a paragraph; older subtext files didn't */
+      if (q) { const d = parseDual(q); if (d) return { node: q, wrap: q === n ? null : n, ro: true, dual: d, label: 'Dual dialogue', dirty: [...d.L, ...d.R].some(x => x.conv) }; return { node: n, ro: true, label: 'Dual dialogue (kept as is, not editable yet)' }; } }
+    if (n.tagName !== 'Paragraph') return { node: n, ro: true, label: n.tagName + ' (kept as is)' };
     const rs = []; Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => { const st = x.getAttribute('Style') || '', l = rs[rs.length - 1]; if (l && l.s === st) l.t += x.textContent; else rs.push({ t: x.textContent, s: st }); });
-    const rn = bracketNotes(rs); return { node: n, type: n.getAttribute('Type') || 'Action', runs: rn, text: txt(rn), align: n.getAttribute('Alignment') || '' };
+    const rn = bracketNotes(rs); return { node: n, type: n.getAttribute('Type') || 'Action', runs: rn, text: txt(rn), align: n.getAttribute('Alignment') || '', dirty: rn !== rs };
   });
+  readNotes();
   if (!items.length) items.push({ node: null, type: 'Scene Heading', runs: [], text: '', align: '', dirty: true });
   if (!(history.state && history.state.e)) history.pushState({ e: 1 }, '');
   $('empty').classList.add('hide'); page.classList.remove('hide'); $('bar').classList.remove('hide'); place();
@@ -491,11 +494,13 @@ function loadText(text, fname) {
 const owner = new WeakMap();
 let els = [], pc = { total: 1, pgOf: [], starts: [] }, pt;
 const txt = rs => rs.map(r => r.t).join('');
-const unNote = rs => { /* what prints: notes taken out, and the double space they leave closed up */ if (!rs.some(r => r.s.split('+').includes('Note'))) return rs; const o = []; let gap = false; for (const r of rs) { if (r.s.split('+').includes('Note')) { gap = true; continue; } let t = r.t; if (gap && o.length && /\s$/.test(o[o.length - 1].t)) t = t.replace(/^ +/, ''); gap = false; if (t) o.push({ t, s: r.s }); } if (o.length) o[o.length - 1].t = o[o.length - 1].t.replace(/ +$/, ''); return o.filter(r => r.t); };
-/* In the file a note is plain text in double square brackets, [[like this]] (a slash-star block comment is read as a note too), so any other tool shows it as ordinary, clearly marked text and nothing breaks. Here it is a grey Note style. */
+const splitNotes = rs => { /* the script's own text, and each note with its place in that text. The double space a note leaves is closed up */
+  const o = [], notes = []; let gap = false, pos = 0, last = null; for (const r of rs) { if (r.s.split('+').includes('Note')) { if (last) last.runs.push(r); else notes.push(last = { pos, runs: [r] }); gap = true; continue; } last = null; let t = r.t; if (gap && (!o.length || /\s$/.test(o[o.length - 1].t))) t = t.replace(/^ +/, ''); gap = !t && gap; if (t) { const l = o[o.length - 1]; if (l && l.s === r.s) l.t += t; else o.push({ t, s: r.s }); pos += t.length; } }
+  if (o.length) o[o.length - 1].t = o[o.length - 1].t.replace(/ +$/, ''); const runs = o.filter(r => r.t), n = txt(runs).length; notes.forEach(x => { x.pos = Math.min(x.pos, n); }); return { runs, notes }; };
+const unNote = rs => rs.some(r => r.s.split('+').includes('Note')) ? splitNotes(rs).runs : rs; /* what prints */
+/* Notes are saved as Final Draft ScriptNotes (see NOTES below). Older subtext files, and Fountain-style tools, hold them as [[like this]] or a slash-star block comment: those are read as notes too, and become ScriptNotes the next time the script is saved. */
 const bracketNotes = rs => { if (!rs.some(r => r.t.includes('[[') || r.t.includes('/*'))) return rs; const o = []; const add = (t, s) => { if (!t) return; const l = o[o.length - 1]; if (l && l.s === s) l.t += t; else o.push({ t, s }); };
   for (const r of rs) { const re = /\[\[([^\[\]]*)\]\]|\/\*([\s\S]*?)\*\//g; let k = 0, m; while ((m = re.exec(r.t))) { add(r.t.slice(k, m.index), r.s); const st = new Set(r.s.split('+').filter(Boolean)); st.add('Note'); add(m[1] != null ? m[1] : m[2], styleStr(st)); k = m.index + m[0].length; } add(r.t.slice(k), r.s); } return o; };
-const outNotes = rs => rs.filter(r => !(isNote(r) && r.t === PH)).map(r => isNote(r) ? { t: '[[' + r.t + ']]', s: styleStr(new Set(r.s.split('+').filter(x => x && x !== 'Note'))) } : r);
 const printText = it => it.ro ? it.text : txt(unNote(it.runs || []));
 const setRuns = (it, rs) => { it.runs = rs; it.text = txt(rs); it.dirty = true; };
 const ORDER = ['Bold', 'Italic', 'Underline'];
@@ -714,7 +719,7 @@ const blk = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); retu
 const capRuns = rs => { if (!rs.length || !rs[0].t) return rs; const c = rs[0].t[0], u = c.toUpperCase(); return c !== u && u.length === 1 ? [{ t: u + rs[0].t.slice(1), s: rs[0].s }, ...rs.slice(1)] : rs; };
 let needSync = false;
 function capFirst(el, i) {
-  const it = items[i]; if (!it || midSpeech(i) || it.type !== 'Dialogue' || !it.text) return;
+  const it = items[i]; if (!it || midSpeech(i) || it.type !== 'Dialogue' || !it.text || (it.runs[0] && isNote(it.runs[0]))) return;
   const c = it.text[0], u = c.toUpperCase(); if (c === u || u.length !== 1) return;
   const foc = document.activeElement === page, off = foc ? caret(el) : 0, n = document.createTreeWalker(el, 4).nextNode();
   if (!n || !n.data) return; n.replaceData(0, 1, u); setRuns(it, readRuns(el)); if (foc) focusAt(i, off);
@@ -1317,34 +1322,94 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- save ---------- */
+/* ---------- NOTES: saved the way Final Draft 12 and 13 save ScriptNotes ----------
+   <ScriptNotes> holds one <ScriptNote Range="start,end"> per note. The range counts characters through the whole script, plus one for each paragraph break; a dual dialogue's own paragraph counts after its speeches.
+   Older files (before version 5) hold the note inside its paragraph instead, so those are kept that way.
+   A line that is only a note is left out of the script and named "Note line (Dialogue)" and so on, so it can come back as its own line here. */
+const SN = { list: [] }, LINE = /^Note line \((.+)\)$/;
+const snTop = () => Array.from(doc.documentElement.children).find(x => x.tagName === 'ScriptNotes'), snNew = () => !!snTop() || parseFloat(doc.documentElement.getAttribute('Version') || '5') >= 5;
+const ownText = p => Array.from(p.children).filter(x => x.tagName === 'Text').map(x => x.textContent).join('');
+const stamp = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + 'T' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join('');
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+const writerId = () => { try { let w = localStorage.getItem('writer'); if (!w) { w = uid(); localStorage.setItem('writer', w); } return w; } catch (e) { return uid(); } };
+function noteRuns(el) { /* a ScriptNote's text as one note, its paragraphs on separate lines */
+  const ps = Array.from(el.children).filter(x => x.tagName === 'Paragraph').map(p => Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })).filter(r => r.t));
+  while (ps.length && !ps[ps.length - 1].length) ps.pop(); const out = []; ps.forEach((rs, k) => { if (k) out.push({ t: '\n', s: '' }); out.push(...rs); });
+  return out.map(r => { const st = new Set(r.s.split('+').filter(x => ['Bold', 'Italic', 'Underline'].includes(x))); st.add('Note'); return { t: r.t, s: styleStr(st) }; });
+}
+function putNote(rs, rel, note) { /* place a note in a line's runs, spaced so that taking it out again gives back the same text */
+  const t = txt(rs); let k = Math.max(0, Math.min(rel, t.length)); const noteAt = j => { let p = 0; for (const r of rs) { if (j >= p && j < p + r.t.length) return isNote(r); p += r.t.length; } return false; };
+  while (k < t.length && k > 0 && !/\s/.test(t[k - 1]) && !/\s/.test(t[k])) k++; /* never in the middle of a word */
+  const [a, b] = splitRuns(rs, k), sp = { t: ' ', s: '' }, left = k > 0 && !/\s/.test(t[k - 1]), right = k < t.length && !/\s/.test(t[k]);
+  return [...a, ...(left || (k > 0 && noteAt(k - 1)) ? [sp] : []), ...note, ...(right ? [sp] : []), ...b].filter(r => r.t);
+}
+function readNotes() { /* put the file's ScriptNotes into the script as notes */
+  SN.list = []; const spots = []; let pos = 0; const extra = [];
+  const add = (it, sp, p) => { const t = ownText(p); spots.push({ it, sp, p, start: pos, len: t.length }); pos += t.length + 1; };
+  items.forEach(it => { if (it.dual) { [...it.dual.L, ...it.dual.R].forEach(q => add(it, q, q.node)); if (it.wrap) add(it, null, it.wrap); } else if (it.node && it.node.tagName === 'Paragraph') { const dd = Array.from(it.node.children).find(x => x.tagName === 'DualDialogue'); if (dd) Array.from(dd.children).forEach(q => { pos += ownText(q).length + 1; }); add(it, it.ro ? null : it, it.node); } });
+  const end = pos - 1, got = [];
+  spots.forEach(o => { let p = 0; Array.from(o.p.children).forEach(x => { if (x.tagName === 'Text') p += x.textContent.length; else if (x.tagName === 'ScriptNote') got.push({ o, rel: p, len: 0, el: x, inl: true }); }); });
+  const top = snTop(); if (top) Array.from(top.children).forEach(el => { if (el.tagName !== 'ScriptNote') return; const m = (el.getAttribute('Range') || '').match(/(\d+)\s*,\s*(\d+)/); if (!m || !spots.length) { extra.push(el); return; } const at = Math.min(+m[1], end); let o = spots[0]; for (const q of spots) if (q.start <= at) o = q; got.push({ o, rel: at - o.start, at, len: Math.max(0, +m[2] - +m[1]), el, inl: false }); });
+  SN.extra = extra; /* notes with no readable place stay in the file untouched */
+  const lines = []; const put = new Map();
+  got.forEach(g => { const runs = noteRuns(g.el), t = txt(runs); if (!t.trim()) { if (!g.inl) SN.extra.push(g.el); else g.el.__keep = true; return; }
+    const m = LINE.exec(g.el.getAttribute('Name') || ''); if (m && !g.inl) { lines.push({ g, t, runs, type: m[1] }); return; }
+    let sp = g.o.sp, rel = g.rel; if (!sp) { const d = g.o.it.dual; if (!d) { SN.extra.push(g.el); return; } sp = d.R[d.R.length - 1]; rel = 1e9; }
+    if (!ownText(g.o.p)) sp.blank = true; /* a note on an empty line: the line stays */ if (!put.has(sp)) put.set(sp, []); put.get(sp).push({ rel, runs }); SN.list.push({ el: g.el, t, len: g.len, rel: g.rel, sp, base: ownText(g.o.p), inl: g.inl }); });
+  put.forEach((ns, sp) => { let rs = sp.runs, done = 0; ns.map((n, k) => ({ ...n, k })).sort((a, b) => b.rel - a.rel || b.k - a.k).forEach(n => { rs = putNote(rs, n.rel, n.runs); }); sp.runs = rs; sp.text = txt(rs); });
+  const isLast = q => q.g.at >= end && end > 0, back = (q, o) => q.filter(o);
+  [...back(lines, q => !isLast(q)), ...back(lines, isLast).reverse()].forEach(({ g, t, runs, type }) => { const k = items.indexOf(g.o.it), last = isLast({ g }); SN.list.push({ el: g.el, t, len: 0, rel: 0, sp: null, base: '', inl: false }); items.splice(last ? k + 1 : k, 0, { node: null, type, runs, text: t, align: '', dirty: true }); });
+}
+function snMatch(found) { /* pair each note with the ScriptNote it came from, so colours, names and dates survive */
+  const pool = SN.list.slice(), take = (n, k) => { n.from = pool[k]; pool.splice(k, 1); };
+  found.forEach(n => { let k = pool.findIndex(o => o.t === n.t && o.sp === n.sp); if (k < 0) k = pool.findIndex(o => o.t === n.t); if (k >= 0) take(n, k); });
+  found.forEach(n => { if (n.from) return; const k = pool.findIndex(o => o.sp && o.sp === n.sp); if (k >= 0) take(n, k); }); /* reworded, in the same line */
+}
+function snEl(n, id) {
+  const el = n.from ? n.from.el.cloneNode(true) : doc.createElementNS(null, 'ScriptNote'), now = stamp(new Date()), label = (n.line ? 'Note line (' + n.line + ')' : n.t.replace(/\s+/g, ' ').trim().slice(0, 40)), was = n.from ? n.from.t.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+  if (!n.from) { [['Color', parseFloat(doc.documentElement.getAttribute('Version')) >= 6 ? '#RRRRGGGGBBBB' : '#FFFFC8C80000'], ['DateModified', now], ['DateTime', now], ['Id', ''], ['Name', label], ['Range', ''], ['RefId', uid()], ['Type', ''], ['WriterID', writerId()], ['WriterName', '']].forEach(([k, v]) => el.setAttribute(k, v)); if (n.inl) { ['Id', 'Range', 'RefId', 'WriterID', 'WriterName'].forEach(k => el.removeAttribute(k)); el.setAttribute('Author', ''); el.setAttribute('Color', '#FFFFC8C80000'); } }
+  else if (n.line || LINE.test(el.getAttribute('Name') || '') || (n.from.t !== n.t && el.getAttribute('Name') === was)) el.setAttribute('Name', label);
+  if (!n.from || n.from.t !== n.t) { if (n.from) el.setAttribute('DateModified', now); const old = Array.from(el.children).filter(x => x.tagName === 'Paragraph'), rows = [[]]; n.runs.forEach(r => r.t.split('\n').forEach((t, k) => { if (k) rows.push([]); if (t) rows[rows.length - 1].push({ t, s: styleStr(new Set(r.s.split('+').filter(x => x && x !== 'Note'))) }); })); old.forEach(x => x.remove());
+    rows.forEach(rs => { const p = doc.createElementNS(null, 'Paragraph'); [['Alignment', 'Left'], ['FirstIndent', '0.00'], ['Leading', 'Regular'], ['LeftIndent', '0.00'], ['RightIndent', n.inl ? '1.39' : '0.00'], ['SpaceBefore', '0'], ['Spacing', '1'], ['StartsNewPage', 'No']].forEach(([k, v]) => p.setAttribute(k, v)); (rs.length ? rs : [{ t: '', s: '' }]).forEach(r => { const t = doc.createElementNS(null, 'Text'); [['AdornmentStyle', '0'], ['Font', 'Arial'], ['RevisionID', '0'], ['Size', '12'], ['Style', r.s]].forEach(([k, v]) => t.setAttribute(k, v)); t.textContent = r.t; p.appendChild(t); }); el.appendChild(p); }); }
+  if (!n.inl) { el.setAttribute('Id', id); el.setAttribute('Range', n.at + ',' + (n.at + n.len)); }
+  return el;
+}
 function build() {
   if (TP.dirty) applyTP();
   while (content.firstChild) content.removeChild(content.firstChild);
-  const ns = content.namespaceURI;
+  const ns = content.namespaceURI, modern = snNew(), found = []; let pos = 0, held = [];
+  const mk = (tag, t, st) => { const e = doc.createElementNS(ns, tag); if (st) e.setAttribute('Style', st); if (t != null) e.textContent = t; return e; };
+  const wordsOf = (q, mid) => { const sn = splitNotes(q.runs.filter(r => !(isNote(r) && r.t === PH))); return { notes: sn.notes, runs: q.type === 'Dialogue' && !mid ? capRuns(sn.runs) : sn.runs }; };
+  const write = (p, q, w) => { Array.from(p.children).filter(x => x.tagName === 'Text').forEach(x => x.remove()); const up = CAPS.has(q.type); w.runs.forEach(r => p.appendChild(mk('Text', up ? r.t.toUpperCase() : r.t, r.s))); if (!w.runs.length) p.appendChild(mk('Text')); };
+  const finish = (p, q, w) => { /* note where each note sits, and step on past this paragraph */
+    Array.from(p.children).filter(x => x.tagName === 'ScriptNote' && !x.__keep).forEach(x => x.remove()); const base = ownText(p), here = w.notes.map(n => ({ runs: n.runs, t: txt(n.runs), rel: Math.min(n.pos, base.length), sp: q, p, base, inl: !modern, start: pos, len: 0 }));
+    held.forEach(h => { h.start = pos; h.p = p; h.rel = 0; h.before = true; found.push(h); }); held = []; found.push(...here); pos += base.length + 1; };
   for (const [ix, it] of items.entries()) {
     let n = it.node;
-    if (it.dual && (it.dirty || !n)) {
-      if (!n) { n = doc.createElementNS(ns, 'DualDialogue'); it.node = n; } while (n.firstChild) n.removeChild(n.firstChild);
-      for (const sp of [...it.dual.L, ...it.dual.R]) {
-        let pn = sp.node; if (!pn) { pn = doc.createElementNS(ns, 'Paragraph'); sp.node = pn; }
-        pn.setAttribute('Type', sp.type); Array.from(pn.children).filter(x => x.tagName === 'Text').forEach(x => x.remove());
-        const up = CAPS.has(sp.type); for (const r of outNotes(sp.type === 'Dialogue' ? capRuns(sp.runs) : sp.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; pn.appendChild(t); }
-        if (!sp.runs.length) pn.appendChild(doc.createElementNS(ns, 'Text')); n.appendChild(pn);
-      }
-      it.dirty = false;
+    if (it.dual) {
+      if (!n) { n = mk('DualDialogue'); it.node = n; } const sps = [...it.dual.L, ...it.dual.R]; if (it.dirty) while (n.firstChild) n.removeChild(n.firstChild);
+      if (!it.wrap) { it.wrap = mk('Paragraph'); it.wrap.setAttribute('Type', 'Character'); } if (n.parentNode !== it.wrap) it.wrap.appendChild(n);
+      for (const sp of sps) { if (!sp.node) sp.node = mk('Paragraph'); sp.node.setAttribute('Type', sp.type); const w = wordsOf(sp); if (it.dirty) { write(sp.node, sp, w); n.appendChild(sp.node); } finish(sp.node, sp, w); }
+      Array.from(it.wrap.children).filter(x => x.tagName === 'ScriptNote' && !x.__keep).forEach(x => x.remove()); pos += ownText(it.wrap).length + 1; it.dirty = false; content.appendChild(it.wrap); continue;
     }
-    if (!n) { n = doc.createElementNS(ns, 'Paragraph'); it.node = n; }
-    if (!it.ro) {
-      n.setAttribute('Type', it.type);
-      if (it.dirty) {
-        Array.from(n.children).filter(x => x.tagName === 'Text').forEach(x => x.remove());
-        const up = CAPS.has(it.type);
-        for (const r of outNotes(it.type === 'Dialogue' && !midSpeech(ix) ? capRuns(it.runs) : it.runs)) { const t = doc.createElementNS(ns, 'Text'); if (r.s) t.setAttribute('Style', r.s); t.textContent = up ? r.t.toUpperCase() : r.t; n.appendChild(t); }
-        if (!it.runs.length) n.appendChild(doc.createElementNS(ns, 'Text'));
-      }
-    }
-    content.appendChild(n);
+    if (it.ro) { content.appendChild(n); const dd = n.tagName === 'Paragraph' && Array.from(n.children).find(x => x.tagName === 'DualDialogue'); if (dd) Array.from(dd.children).forEach(q => { pos += ownText(q).length + 1; }); if (n.tagName === 'Paragraph') pos += ownText(n).length + 1; continue; }
+    const w = wordsOf(it, midSpeech(ix));
+    if (w.notes.length && !w.runs.length && modern && !it.blank) { const runs = it.runs.filter(r => isNote(r) && r.t !== PH); if (runs.length) { held.push({ runs, t: txt(runs), sp: it, line: it.type, inl: false, len: 0, base: '' }); continue; } } /* only a note: kept out of the script itself */
+    if (!n) { n = mk('Paragraph'); it.node = n; }
+    n.setAttribute('Type', it.type); if (it.dirty) write(n, it, w); finish(n, it, w); content.appendChild(n);
   }
+  if (held.length) { if (!content.lastElementChild) { const p = mk('Paragraph'); p.setAttribute('Type', 'Action'); p.appendChild(mk('Text')); content.appendChild(p); pos = 1; } held.forEach(h => { h.start = Math.max(0, pos - 1); h.rel = 0; found.push(h); }); }
+  snMatch(found);
+  found.forEach(f => { const o = f.from; if (o && o.sp === f.sp && o.base === f.base && !f.line) { f.len = o.len; if (o.t === f.t && /^\S*\s?$/.test(f.base.slice(Math.min(o.rel, f.rel), Math.max(o.rel, f.rel)))) f.rel = o.rel; /* not moved: exactly where it was */ } else if (o && !f.line) f.len = Math.min(o.len, f.base.length - f.rel); f.at = f.start + f.rel; });
+  let top = snTop(); const keep = SN.extra || [];
+  if (modern && (found.length || top)) {
+    if (!top) { top = doc.createElementNS(null, 'ScriptNotes'); const root = doc.documentElement, nx = Array.from(root.children).find(x => ['Navigator', 'Images', 'Outlines'].includes(x.tagName)); nx ? root.insertBefore(top, nx) : root.appendChild(top); }
+    while (top.firstChild) top.removeChild(top.firstChild);
+  }
+  const els2 = found.sort((a, b) => a.start + a.rel - b.start - b.rel).map((f, k) => { const el = snEl(f, k + 1); if (modern) top.appendChild(el); else f.el = el; return { el, t: f.t, len: f.len, rel: f.rel, sp: f.line ? null : f.sp, base: f.base, inl: f.inl }; });
+  if (!modern) new Map(found.map(f => [f.p, 1])).forEach((_, p) => { found.filter(f => f.p === p).reverse().forEach(f => { let left = f.rel, at = Array.from(p.children).find(x => x.tagName === 'Text') || null; while (at && at.tagName === 'Text' && left >= at.textContent.length && at.textContent.length) { left -= at.textContent.length; at = at.nextSibling; } if (at && left > 0 && at.tagName === 'Text') { const c = at.cloneNode(false); c.textContent = at.textContent.slice(left); at.textContent = at.textContent.slice(0, left); p.insertBefore(c, at.nextSibling); at = c; } p.insertBefore(f.el, at); }); });
+  if (modern && top) keep.forEach((el, k) => { el.setAttribute('Id', found.length + k + 1); top.appendChild(el); });
+  SN.list = els2;
   return '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n' + new XMLSerializer().serializeToString(doc.documentElement) + '\n';
 }
 /* ---- a copy of the open script is kept on this device, so a closed tab, a flat battery or no signal can't lose work ---- */
@@ -1690,7 +1755,7 @@ async function exportPdf(asked) {
     const src = []; items.forEach((it, ix) => { addBlock(it); while (src.length < blocks.length) src.push(ix); });
     function addBlock(it) {
       if (it.dual) return blocks.push({ type: 'Dual', dual: it.dual, runs: [], align: '' });
-      if (!it.ro) { const rs = unNote(it.runs); if (it.runs.length && !rs.length) return; return blocks.push(rs === it.runs ? it : Object.assign({}, it, { runs: rs })); } /* a block that is only a note is not printed */
+      if (!it.ro) { const rs = unNote(it.runs); if (it.runs.length && !rs.length) return; return blocks.push(rs === it.runs ? it : Object.assign({}, it, { runs: rs, text: txt(rs) })); } /* a block that is only a note is not printed */
       Array.from(it.node.getElementsByTagName('Paragraph')).forEach(p => blocks.push({ type: p.getAttribute('Type') || 'Action', align: p.getAttribute('Alignment') || '', runs: unNote(bracketNotes(Array.from(p.children).filter(x => x.tagName === 'Text').map(x => ({ t: x.textContent, s: x.getAttribute('Style') || '' })))) }));
     }
     /* Final Draft adds (CONT'D) when the same character speaks again within a scene */
